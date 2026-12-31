@@ -1,0 +1,44 @@
+name: Build mod
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:latest
+    steps:
+      - name: Get the mod loader
+        run: |
+          git clone --recursive https://github.com/shadowninja108/exlaunch.git exlaunch
+
+      - name: Write the test mod
+        run: |
+          cd exlaunch
+          sed -i 's/^PROGRAM_ID := .*/PROGRAM_ID := 01008E9007064000/' config.mk
+          cat > source/program/main.cpp <<'CPP'
+          #include "lib.hpp"
+
+          extern "C" void exl_main(void* x0, void* x1) {
+              exl::hook::Initialize();
+
+              /* TEST: shop listing price always reads as 1 Bea (game 1.5.20) */
+              exl::patch::CodePatcher patcher(0xaaffc8);
+              patcher.Write<u32>(0x52800020); /* mov w0, #1 */
+          }
+
+          extern "C" NORETURN void exl_exception_entry() {
+              while (true) {}
+          }
+          CPP
+
+      - name: Build
+        run: |
+          cd exlaunch
+          command -v python3 || (apt-get update && apt-get install -y python3)
+          make
+
+      - name: Save the result
+        uses: actions/upload-artifact@v4
+        with:
+          name: elnea-test-mod
+          path: exlaunch/deploy/subsdk9
+          if-no-files-found: error
