@@ -361,7 +361,7 @@ jobs:
               }
           };
 
-          static void AddUnlisted(Pool& pool, void* human, bool kid, u32 wearing) {
+          [[maybe_unused]] static void AddUnlisted(Pool& pool, void* human, bool kid, u32 wearing) {
               void* player = Game<void* (*)(void*, void*)>(0x6d57b0)(nullptr, nullptr);
               for (int pass = 0; pass < 4; pass++) {
                   void* viewer = (pass < 2) ? player : human;
