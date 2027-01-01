@@ -43,66 +43,300 @@ jobs:
           }
           static bool Chance(int percent) { return Roll(100) < percent; }
 
-          /* ---- text: game strings are length at 0x10, UTF-16 at 0x14 ---- */
-          static int Lower(int c) { return (c >= 'A' && c <= 'Z') ? c + 32 : c; }
-          static bool Letter(int c) { return Lower(c) >= 'a' && Lower(c) <= 'z'; }
+          /* ---- your outfit list ---- */
+          struct Rule { const char* name; u8 seasons; u8 districts; };
+          /* seasons: 1 spring 2 summer 4 autumn 8 winter, 0 never. districts: 1 castle 2 suburbs 4 fountain 8 mountain 16 old town, 0 anywhere */
+          static const Rule RULES[] = {
+              { "weddingattiresamehair", 0, 0 }, /* Wedding Attire (Same Hair) */
+              { "luxuryweddingattirewhite", 0, 0 }, /* Luxury Wedding Attire: White */
+              { "luxuryweddingattirepink", 0, 0 }, /* Luxury Wedding Attire: Pink */
+              { "luxuryweddingattireblue", 0, 0 }, /* Luxury Wedding Attire: Blue */
+              { "seasideweddingattire", 2, 1 }, /* Seaside Wedding Attire */
+              { "sunsetweddingattire", 4, 1 }, /* Sunset Wedding Attire */
+              { "nightseaweddingattire", 8, 1 }, /* Night Sea Wedding Attire */
+              { "sakuraweddingattire", 1, 1 }, /* Sakura Wedding Attire */
+              { "comfysakuraknightclothes", 1, 21 }, /* Comfy Sakura Knight Clothes */
+              { "traditionalattiresakura", 0, 0 }, /* Traditional Attire: Sakura */
+              { "ourmajestysblkarmor", 0, 0 }, /* Our Majesty's Blk Armor */
+              { "blksteelknightarmor", 0, 0 }, /* Blk Steel Knight Armor */
+              { "blkleathersoldiergarb", 0, 0 }, /* Blk Leather Soldier Garb */
+              { "blkscholarsuniform", 0, 0 }, /* Blk Scholar's Uniform */
+              { "blkancestralgarb", 0, 0 }, /* Blk Ancestral Garb */
+              { "comfycrimsonknightclothes", 4, 21 }, /* Comfy Crimson Knight Clothes */
+              { "crimsonancestralgarb", 0, 0 }, /* Crimson Ancestral Garb */
+              { "jadeancestralgarb", 0, 0 }, /* Jade Ancestral Garb */
+              { "traditionalgreenoutfit", 0, 0 }, /* Traditional Green Outfit */
+              { "navyancestralgarb", 0, 0 }, /* Navy Ancestral Garb */
+              { "forestersgarb", 15, 24 }, /* Forester's Garb */
+              { "noeloutfit", 0, 0 }, /* Noel Outfit */
+              { "newyearformalwear", 10, 0 }, /* New Year Formal Wear */
+              { "narueluoutfitsakura", 1, 10 }, /* Naruelu Outfit: Sakura */
+              { "narueluoutfitjade", 2, 10 }, /* Naruelu Outfit: Jade */
+              { "emeraldsummerdress", 3, 5 }, /* Emerald Summer Dress */
+              { "citrussummerdress", 3, 5 }, /* Citrus Summer Dress */
+              { "devoncoatnavy", 8, 9 }, /* Devon Coat: Navy */
+              { "devoncoatcharcoal", 4, 9 }, /* Devon Coat: Charcoal */
+              { "darkrosesweater", 12, 0 }, /* Dark Rose Sweater */
+              { "mossgreensweater", 12, 0 }, /* Moss Green Sweater */
+              { "southernnobleattirewhite", 0, 0 }, /* Southern Noble Attire: White */
+              { "checkereduniformlatte", 12, 0 }, /* Checkered Uniform: Latte */
+              { "checkereduniformsakura", 3, 0 }, /* Checkered Uniform: Sakura */
+              { "yanomarketclothing", 0, 0 }, /* Yano Market Clothing */
+              { "orientmail", 0, 0 }, /* Orient Mail */
+              { "whitewingedheavenlygarments", 0, 0 }, /* White Winged Heavenly Garments */
+              { "navysailoruniform", 1, 4 }, /* Navy Sailor Uniform */
+              { "charcoalsailoruniform", 4, 4 }, /* Charcoal Sailor Uniform */
+              { "summersailoruniformwhite", 2, 4 }, /* Summer Sailor Uniform: White */
+              { "braveheroswaruniform", 15, 24 }, /* Brave Hero's War Uniform */
+              { "summersunfloweroutfit", 2, 0 }, /* Summer Sunflower Outfit */
+              { "wizardhalloweencostume", 4, 16 }, /* Wizard Halloween Costume */
+              { "whitewizardcoat", 8, 16 }, /* White Wizard Coat */
+              { "brownfishingcoat", 12, 14 }, /* Brown Fishing Coat */
+              { "navyfishingcoat", 8, 14 }, /* Navy Fishing Coat */
+              { "blackfishingcoat", 4, 14 }, /* Black Fishing Coat */
+              { "citizenscountrywear", 15, 14 }, /* Citizen's Country Wear */
+              { "royalcountrywear", 12, 14 }, /* Royal Country Wear */
+              { "brightyellowcountrywear", 3, 14 }, /* Bright Yellow Country Wear */
+              { "purewhiteelegance", 15, 1 }, /* Pure White Elegance */
+              { "townwearcommon", 15, 21 }, /* Town-Wear: Common */
+              { "townwearroyal", 12, 21 }, /* Town-Wear: Royal */
+              { "townwearsunny", 3, 21 }, /* Town-Wear: Sunny */
+              { "summeroutfitcommon", 2, 0 }, /* Summer Outfit: Common */
+              { "summeroutfitcleancut", 3, 0 }, /* Summer Outfit: Clean-Cut */
+              { "summeroutfitsunny", 2, 0 }, /* Summer Outfit: Sunny */
+              { "summeroutfityanomarket", 6, 0 }, /* Summer Outfit: Yano Market */
+              { "townfurswhite", 12, 25 }, /* Town Furs: White */
+              { "townfursorange", 4, 25 }, /* Town Furs: Orange */
+              { "townfursmint", 8, 25 }, /* Town Furs: Mint */
+              { "patchworkwearchocolate", 12, 14 }, /* Patchwork Wear: Chocolate */
+              { "patchworkwearautumn", 12, 14 }, /* Patchwork Wear: Autumn */
+              { "polartraveloutfitnoel", 0, 0 }, /* Polar Travel Outfit: Noel */
+              { "northernfurcoatblue", 8, 17 }, /* Northern Fur Coat: Blue */
+              { "sakuraformalkimono", 3, 0 }, /* Sakura Formal Kimono */
+              { "guidingbutterflyyukata", 6, 0 }, /* Guiding Butterfly Yukata */
+              { "springteapartygarbgalphin", 15, 17 }, /* Spring Tea Party Garb: Galphin */
+              { "islandbreeze", 7, 0 }, /* Island Breeze */
+              { "islandpastel", 7, 0 }, /* Island Pastel */
+              { "islandcitrus", 3, 0 }, /* Island Citrus */
+              { "islandberry", 5, 0 }, /* Island Berry */
+              { "islandflower", 6, 0 }, /* Island Flower */
+              { "pioneerautumnoutfitblue", 6, 0 }, /* Pioneer Autumn Outfit: Blue */
+              { "pioneerautumnoutfitsilver", 12, 0 }, /* Pioneer Autumn Outfit: Silver */
+              { "pioneerspringoutfitpk", 5, 0 }, /* Pioneer Spring Outfit: Pk */
+              { "pioneerspringoutfitgr", 3, 0 }, /* Pioneer Spring Outfit: Gr */
+              { "pioneersummeroutfit", 10, 0 }, /* Pioneer Summer Outfit */
+              { "pioneersummeroutfitaqua", 10, 0 }, /* Pioneer Summer Outfit: Aqua */
+              { "pioneersummeroutfitberry", 6, 0 }, /* Pioneer Summer Outfit: Berry */
+              { "pioneersummeroutfitcitrus", 3, 0 }, /* Pioneer Summer Outfit: Citrus */
+              { "eleganttwilightdress", 15, 16 }, /* Elegant Twilight Dress */
+              { "boacoat", 4, 17 }, /* Boa Coat */
+              { "festiveboacoat", 12, 17 }, /* Festive Boa Coat */
+              { "snowwhiteboacoat", 8, 17 }, /* Snow White Boa Coat */
+              { "huashanstyleformalred", 0, 0 }, /* Huashan-style Formal: Red */
+              { "huashanstyleformalindigo", 15, 17 }, /* Huashan-style Formal: Indigo */
+              { "verdurefishingoutfit", 3, 6 }, /* Verdure Fishing Outfit */
+              { "academymagewearsakura", 1, 16 }, /* Academy Mage Wear: Sakura */
+              { "academymagewearlavender", 4, 16 }, /* Academy Mage Wear: Lavender */
+              { "shorttanfurcoat", 4, 6 }, /* Short Tan Fur Coat */
+              { "shortchristmascoat", 12, 6 }, /* Short Christmas Coat */
+              { "softwhitecoat", 8, 6 }, /* Soft White Coat */
+              { "ancestralgarbviolet", 15, 2 }, /* Ancestral Garb: Violet */
+              { "wamagewearsakura", 1, 16 }, /* Wa Mage Wear: Sakura */
+              { "flowertrimmedwearmint", 12, 26 }, /* Flower Trimmed Wear: Mint */
+              { "flowertrimmedwearsakura", 5, 26 }, /* Flower Trimmed Wear: Sakura */
+              { "civilianformalwear", 15, 21 }, /* Civilian Formal Wear */
+              { "whitetravelersgarb", 15, 4 }, /* White Traveler's Garb */
+              { "redtravelersgarb", 12, 4 }, /* Red Traveler's Garb */
+              { "travelersgarb", 3, 4 }, /* Traveler's Garb */
+              { "childsblackancestralgarb", 15, 2 }, /* Child's Black Ancestral Garb */
+              { "childscrimsonancestralgarb", 4, 2 }, /* Child's Crimson Ancestral Garb */
+              { "childsjadeancestralgarb", 2, 2 }, /* Child's Jade Ancestral Garb */
+              { "childsnavyancestralgarb", 0, 0 }, /* Child's Navy Ancestral Garb */
+              { "redwhitesuikan", 8, 0 }, /* Red & White Suikan */
+              { "emeraldoutingclothes", 3, 5 }, /* Emerald Outing Clothes */
+              { "citrusoutingclothes", 3, 5 }, /* Citrus Outing Clothes */
+              { "kidsfeltcoatnavy", 8, 9 }, /* Kid's Felt Coat: Navy */
+              { "kidsfeltcoatcharcoal", 4, 9 }, /* Kid's Felt Coat: Charcoal */
+              { "darkrosekidssweater", 12, 0 }, /* Dark Rose Kid's Sweater */
+              { "mossgreenkidssweater", 12, 0 }, /* Moss Green Kid's Sweater */
+              { "springlugdellkidswearred", 8, 0 }, /* Spring Lugdell Kid's Wear: Red */
+              { "springlugdellkidsweargrey", 4, 0 }, /* Spring Lugdell Kid's Wear: Grey */
+              { "southernkidsformalwearwhite", 0, 0 }, /* Southern Kid's Formalwear: White */
+              { "checkeredoutfitlatte", 4, 0 }, /* Checkered Outfit: Latte */
+              { "kidsyanomarketclothing", 0, 0 }, /* Kid's Yano Market Clothing */
+              { "kidsyanomarketsummerwear", 6, 0 }, /* Kid's Yano Market Summer Wear */
+              { "kidsnavysailoruniform", 1, 4 }, /* Kid's Navy Sailor Uniform */
+              { "kidscharcoalsailoruniform", 4, 4 }, /* Kid's Charcoal Sailor Uniform */
+              { "kidssailoruniformwhite", 2, 4 }, /* Kid's Sailor Uniform: White */
+              { "kidssummersunfloweroutfit", 2, 0 }, /* Kid's Summer Sunflower Outfit */
+              { "kidswizardhalloweencostume", 4, 16 }, /* Kid's Wizard Halloween Costume */
+              { "whitekidswizardcoat", 8, 16 }, /* White Kid's Wizard Coat */
+              { "brownkidsfishingcoat", 12, 14 }, /* Brown Kid's Fishing Coat */
+              { "navykidsfishingcoat", 8, 14 }, /* Navy Kid's Fishing Coat */
+              { "blackkidsfishingcoat", 4, 14 }, /* Black Kid's Fishing Coat */
+              { "citizenskidscountry", 15, 14 }, /* Citizen's Kid's Country */
+              { "royalkidscountry", 12, 14 }, /* Royal Kid's Country */
+              { "brightyellowkidscountry", 3, 14 }, /* Bright Yellow Kid's Country */
+              { "purewhiteeleganceforkids", 15, 1 }, /* Pure White Elegance for Kids */
+              { "townkidcommon", 15, 21 }, /* Town Kid: Common */
+              { "townkidroyal", 12, 21 }, /* Town Kid: Royal */
+              { "townkidsunny", 3, 21 }, /* Town Kid: Sunny */
+              { "summerkidcommon", 2, 0 }, /* Summer Kid: Common */
+              { "summerkidcleancut", 3, 0 }, /* Summer Kid: Clean-Cut */
+              { "summerkidsunny", 2, 0 }, /* Summer Kid: Sunny */
+              { "summerkidyanomarket", 6, 0 }, /* Summer Kid: Yano Market */
+              { "kidstownfurswhite", 12, 25 }, /* Kid's Town Furs: White */
+              { "kidstownfursorange", 4, 25 }, /* Kid's Town Furs: Orange */
+              { "kidstownfursmint", 8, 25 }, /* Kid's Town Furs: Mint */
+              { "kidspatchwearchocolate", 12, 14 }, /* Kid's Patch-Wear: Chocolate */
+              { "kidspatchwearautumn", 12, 14 }, /* Kid's Patch-Wear: Autumn */
+              { "polarkidtravelernoel", 8, 0 }, /* Polar Kid Traveler: Noel */
+              { "softkidswhitecat", 0, 0 }, /* Soft Kid's White Cat */
+              { "softkidsblackcat", 0, 0 }, /* Soft Kid's Black Cat */
+              { "ihmjunioryukata", 2, 0 }, /* Ihm Junior Yukata */
+              { "kidsteapartygarbgalphin", 15, 17 }, /* Kid's Tea Party Garb: Galphin */
+              { "kidsislandbreeze", 7, 0 }, /* Kid's Island Breeze */
+              { "kidsislandpastel", 7, 0 }, /* Kid's Island Pastel */
+              { "kidsislandcitrus", 3, 0 }, /* Kid's Island Citrus */
+              { "kidsislandberry", 5, 0 }, /* Kid's Island Berry */
+              { "kidsislandflower", 6, 0 }, /* Kid's Island Flower */
+              { "autumnpioneerkidswearsi", 13, 0 }, /* Autumn Pioneer Kid's Wear: Si */
+              { "autumnpioneerkidswearnv", 7, 0 }, /* Autumn Pioneer Kid's Wear: Nv */
+              { "twilighteleganceforkids", 15, 16 }, /* Twilight Elegance for Kids */
+              { "kidsfestiveboacoat", 12, 17 }, /* Kid's Festive Boa Coat */
+              { "kidsboacoat", 4, 17 }, /* Kid's Boa Coat */
+              { "kidsforestergarb", 15, 24 }, /* Kid's Forester Garb */
+              { "huashankidsformalred", 0, 0 }, /* Huashan Kid's Formal: Red */
+              { "huashankidsformalindigo", 15, 17 }, /* Huashan Kid's Formal: Indigo */
+              { "springpioneerkidswearpk", 5, 0 }, /* Spring Pioneer Kid's Wear: Pk */
+              { "springpioneerkidsweargr", 3, 0 }, /* Spring Pioneer Kid's Wear: Gr */
+              { "kidssnowwhiteboacoat", 8, 17 }, /* Kid's Snow White Boa Coat */
+              { "kidsverdurefishingoutfit", 3, 6 }, /* Kid's Verdure Fishing Outfit */
+              { "springpioneerkidswear", 10, 0 }, /* Spring Pioneer Kid's Wear */
+              { "springpioneerkidswearaqua", 10, 0 }, /* Spring Pioneer Kid's Wear: Aqua */
+              { "springpioneerkidswearberry", 6, 0 }, /* Spring Pioneer Kid's Wear: Berry */
+              { "springpioneerkidswearcitrus", 3, 0 }, /* Spring Pioneer Kid's Wear: Citrus */
+              { "kidsmagewearsakura", 1, 16 }, /* Kid's Mage Wear: Sakura */
+              { "kidsmagewearlavender", 4, 16 }, /* Kid's Mage Wear: Lavender */
+              { "kidsshorttancoat", 4, 6 }, /* Kid's Short Tan Coat */
+              { "kidsshortchristmascoat", 12, 6 }, /* Kid's Short Christmas Coat */
+              { "childsancestralgarbviolet", 15, 2 }, /* Child's Ancestral Garb: Violet */
+              { "kidswamagewearsakura", 1, 16 }, /* Kid's Wa Mage Wear: Sakura */
+              { "softkidswhiterabbit", 0, 0 }, /* Soft Kid's White Rabbit */
+              { "softkidssilverrabbit", 0, 0 }, /* Soft Kid's Silver Rabbit */
+              { "flowerykidswearmint", 12, 26 }, /* Flowery Kid's Wear: Mint */
+              { "flowerykidswearsakura", 5, 26 }, /* Flowery Kid's Wear: Sakura */
+              { "childrensformalwear", 15, 21 }, /* Children's Formal Wear */
+              { "dhormechildsclothing", 15, 10 }, /* Dhorme Child's Clothing */
+              { "galphinchildsclothing", 15, 17 }, /* Galphin Child's Clothing */
+              { "farmchildsclothing", 15, 6 }, /* Farm Child's Clothing */
+              { "elegantchocolatedress", 15, 0 }, /* Elegant Chocolate Dress */
+              { "elegantkidschocolatedress", 15, 0 }, /* Elegant Kid's Chocolate Dress */
+              { "chocolategarb", 15, 0 }, /* Chocolate Garb */
+              { "childschocolategarb", 15, 0 }, /* Child's Chocolate Garb */
+              { "lugdellclothesblue", 15, 0 }, /* Lugdell Clothes: Blue */
+              { "springlugdellkidswearcy", 15, 0 }, /* Spring Lugdell Kid's Wear: Cy. */
+              { "waistcoatoutfitash", 15, 0 }, /* Waistcoat Outfit: Ash */
+              { "waistcoatoutfitgreen", 15, 0 }, /* Waistcoat Outfit: Green */
+              { "kidswaistcoatoutfitash", 15, 0 }, /* Kid's Waistcoat Outfit: Ash */
+              { "kidswaistcoatoutfitgreen", 15, 0 }, /* Kid's Waistcoat Outfit: Green */
+              { "citizensclothing", 15, 0 }, /* Citizen's Clothing */
+              { "kidscitizensapparel", 15, 0 }, /* Kid's Citizen's Apparel */
+              { "marriagegarments", 15, 0 }, /* Marriage Garments */
+              { "adultclothes", 15, 0 }, /* Adult Clothes */
+          };
+          static constexpr int RULE_COUNT = sizeof(RULES) / sizeof(RULES[0]);
 
-          /* whole word or phrase, with an optional trailing "s" */
-          static bool HasWord(void* str, const char* word) {
-              if (!str) return false;
-              int len = At<int>(str, 0x10);
-              const u16* t = reinterpret_cast<const u16*>(static_cast<char*>(str) + 0x14);
-              for (int i = 0; i < len; i++) {
-                  if (i && Letter(t[i - 1])) continue;
-                  int j = 0;
-                  while (word[j] && i + j < len && Lower(t[i + j]) == word[j]) j++;
-                  if (word[j]) continue;
-                  int e = i + j;
-                  if (e < len && Lower(t[e]) == 's') e++;
-                  if (e >= len || !Letter(t[e])) return true;
+          /* game strings: length at 0x10, UTF-16 at 0x14. Compare letters and digits only. */
+          static void Normalize(void* str, char (&out)[64]) {
+              int n = 0;
+              if (str) {
+                  int len = At<int>(str, 0x10);
+                  const u16* t = reinterpret_cast<const u16*>(static_cast<char*>(str) + 0x14);
+                  for (int i = 0; i < len && n < 63; i++) {
+                      int c = t[i];
+                      if (c >= 'A' && c <= 'Z') c += 32;
+                      if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) out[n++] = static_cast<char>(c);
+                  }
               }
-              return false;
+              out[n] = 0;
           }
-          template<int N> static bool Any(void* a, void* b, const char* const (&words)[N]) {
-              for (const char* w : words) if (HasWord(a, w) || HasWord(b, w)) return true;
-              return false;
+          static bool Same(const char* a, const char* b) {
+              while (*a && *a == *b) { a++; b++; }
+              return *a == *b;
           }
 
-          static const char* const SPRING[] = { "spring", "cherry", "sakura", "blossom", "flower-trimmed", "flower trimmed", "children's day" };
-          static const char* const SUMMER[] = { "summer", "midsummer", "sailor", "seaside", "beach", "tropical", "aloha", "yukata", "sundress",
-              "straw hat", "short-sleeve", "short sleeve", "sleeveless", "hot days", "resort", "sunshine" };
-          static const char* const AUTUMN[] = { "autumn", "autumnal", "maple", "momiji", "harvest", "halloween", "spooky", "witch", "vampire",
-              "in fall", "for fall", "fall colors", "astral day" };
-          static const char* const WINTER[] = { "winter", "noel", "santa", "christmas", "xmas", "holly", "reindeer", "snow", "snowy", "frost",
-              "fluffy", "fur", "furs", "fur-lined", "new year", "furisode", "parka", "muffler", "scarf", "cold weather", "cold-weather",
-              "for the cold", "overcoat", "duffle", "heavy coat", "felt coat", "knit", "knitted", "wool", "woolen", "sweater",
-              "keep warm", "keeps you warm", "stay warm" };
+          static const Rule* FindRule(void* item) {
+              char name[64];
+              Normalize(Get<void*>(0xaa48cc, item), name);
+              for (int r = 0; r < RULE_COUNT; r++)
+                  if (Same(name, RULES[r].name)) return &RULES[r];
+              return nullptr;
+          }
 
-          static const char* const NEVER[] = { "naked", "swim", "swimsuit", "swimwear", "bikini", "bathing", "bath", "bathrobe", "wedding", "bridal",
-              "bride", "groom", "nightwear", "pajama", "pyjama", "sleepwear", "loungewear", "underwear", "ghost", "skeleton", "monster",
-              "try-on", "trial outfit", "disguise", "traveler's garb", "traveller's garb" };
-          static const char* const ARMOR_NAME[] = { "armor", "armour", "mail", "chainmail", "plate", "cuirass", "breastplate", "gauntlet",
-              "knight", "dragoon", "cavalry", "soldier", "warrior", "samurai", "battle", "combat", "hero", "uniform" };
-          static const char* const ARMOR_TEXT[] = { "worn by knights", "worn by warriors", "worn by heroes", "worn by soldiers",
-              "used in battle", "for battle", "for combat", "in dungeons", "armor", "armour" };
+          /* costume items that are on the list, found once by name */
+          struct Outfit { u32 id; void* item; const Rule* rule; };
+          static Outfit s_outfits[768];
+          static int s_outfitCount = 0;
 
-          /* bit 0 = spring ... bit 3 = winter; 0 = wear any time */
-          static u32 Seasons(void* item) {
-              void* n = Get<void*>(0xaa48cc, item);
-              void* d = Get<void*>(0xaa4af0, item);
-              return (Any(n, d, SPRING) ? 1u : 0u) | (Any(n, d, SUMMER) ? 2u : 0u) |
-                     (Any(n, d, AUTUMN) ? 4u : 0u) | (Any(n, d, WINTER) ? 8u : 0u);
+          static void LoadOutfits() {
+              if (s_outfitCount) return;
+              void* list = Game<void* (*)(void*, void*)>(0xa35f44)(nullptr, nullptr);
+              if (!list) return;
+              char* array = At<char*>(list, 0x10);
+              int count = At<int>(list, 0x18);
+              if (!array) return;
+              for (int i = 0; i < count && s_outfitCount < 768; i++) {
+                  void* item = At<void*>(array, 0x20 + i * 8);
+                  if (!item || !Get<bool>(0xaa540c, item)) continue;
+                  const Rule* rule = FindRule(item);
+                  if (rule) s_outfits[s_outfitCount++] = { Get<u32>(0xaa43e8, item), item, rule };
+              }
           }
 
           static int Season() { /* 1 spring .. 4 winter */
               void* today = Game<void* (*)(void*, void*)>(0x6d112c)(nullptr, nullptr);
               return today ? Get<int>(0x8be770, today) : 0;
           }
-          static bool InSeason(u32 tags, int season) {
-              return !tags || season < 1 || season > 4 || (tags & (1u << (season - 1)));
+
+          /* home district bit, 0 = somewhere else */
+          static int District(void* h) {
+              int a = Get<int>(0x1f07f8, h);
+              if (a >= 14 && a <= 57) return 1;    /* castle town */
+              if (a >= 261 && a <= 284) return 2;  /* suburbs */
+              if (a >= 59 && a <= 182) return 4;   /* fountain */
+              if (a >= 214 && a <= 227) return 8;  /* mountain village */
+              if (a >= 298 && a <= 341) return 16; /* old town */
+              return 0;
           }
 
-          /* ---- the game's own shop stock ---- */
+          static bool Fits(const Rule* r, int season, int district) {
+              if (!r->seasons) return false;
+              if (season >= 1 && season <= 4 && !(r->seasons & (1 << (season - 1)))) return false;
+              return !district || !r->districts || (r->districts & district);
+          }
+
+          /* ---- who may change ---- */
+          static bool IsKid(void* h) { return Get<bool>(0x1bb778, h) || Get<bool>(0x1e77e8, h); }
+
+          /* civilians only: anyone with a job or a uniform is left alone */
+          static bool Eligible(void* h) {
+              if (!h || !Get<bool>(0x1e5f7c, h)) return false;                    /* living */
+              if (Get<bool>(0x2b04ac, h) || Get<bool>(0x2b06a0, h)) return false; /* player, imu */
+              if (Get<bool>(0x1e298c, h)) return false;                           /* traveler */
+              if (Get<bool>(0x2c0b00, h)) return false;                           /* you gave them their outfit */
+              if (Get<bool>(0x1e77ac, h)) return false;                           /* royal clothes */
+              int title = Get<int>(0x1eb1e4, h);
+              if ((title >= 1 && title <= 33) || title >= 41) return false;       /* royals and jobs */
+              if (Get<int>(0x1ec24c, h) != 0) return false;                       /* wearing a uniform */
+              return IsKid(h) || Get<bool>(0x1bc10c, h);
+          }
+
+          static bool Suits(const Outfit& o, bool kid, int season, int district) {
+              return Get<bool>(kid ? 0xaa55c0 : 0xaa55a0, o.item) && Fits(o.rule, season, district);
+          }
+
+          /* ---- the game's own tailor shop stock, for outfits not on the list ---- */
           static void* NewShop(u32 shopId, void* human) {
               u8& ready = *reinterpret_cast<u8*>(Base() + 0x26b6e13);
               if (!(ready & 1)) {
@@ -116,94 +350,77 @@ jobs:
               return shop;
           }
 
-          struct Pick { void* record; u32 id; bool seasonal; };
+          struct Pool {
+              u32 all[1024], seasonal[512];
+              int na, ns;
+              void Add(u32 id, bool isSeasonal) {
+                  for (int i = 0; i < na; i++) if (all[i] == id) return;
+                  if (na >= 1024) return;
+                  all[na++] = id;
+                  if (isSeasonal && ns < 512) seasonal[ns++] = id;
+              }
+          };
 
-          /* ---- one villager ---- */
-          static bool s_busy = false;
-
-          static bool IsKid(void* h) { return Get<bool>(0x1bb778, h) || Get<bool>(0x1e77e8, h); }
-
-          static const uintptr_t JOB_CHECKS[] = { 0x1d8c00, 0x1d8c30, 0x1d8c60, 0x1d39dc, 0x1da63c, 0x1e77ac };
-
-          static bool Eligible(void* h) {
-              if (!h || !Get<bool>(0x1e5f7c, h)) return false;              /* living */
-              if (Get<bool>(0x2b04ac, h) || Get<bool>(0x2b06a0, h)) return false; /* player, imu */
-              if (Get<bool>(0x1e298c, h)) return false;                     /* traveler */
-              if (Get<bool>(0x2c0b00, h)) return false;                     /* you gave them their outfit */
-              int group = Get<int>(0x1ec24c, h);
-              if (IsKid(h)) return group == 0 || group == 7 || group == 9;
-              if (!Get<bool>(0x1bc10c, h) || (group != 0 && group != 7)) return false;
-              /* no job uniforms: knight, striker, gunner, farmer, temple, royal */
-              for (uintptr_t job : JOB_CHECKS)
-                  if (Get<bool>(job, h)) return false;
-              return true;
-          }
-
-          static bool Shop(void* human, int season) {
-              bool kid = IsKid(human);
-              u32 wearing = Get<u32>(0x1ed644, human);
-              static Pick seasonal[256], any[512];
-              int ns = 0, na = 0;
-
-              /* what you see in the shop, plus what the villager could see themselves (kids' clothes) */
+          static void AddUnlisted(Pool& pool, void* human, bool kid, u32 wearing) {
               void* player = Game<void* (*)(void*, void*)>(0x6d57b0)(nullptr, nullptr);
               for (int pass = 0; pass < 4; pass++) {
-                  u32 shopId = 7 + (pass & 1);
                   void* viewer = (pass < 2) ? player : human;
                   if (!viewer) continue;
-                  void* shop = NewShop(shopId, viewer);
+                  void* shop = NewShop(7 + (pass & 1), viewer);
                   if (!shop) continue;
                   void* list = At<void*>(shop, 0x18);
                   if (!list) continue;
                   char* array = At<char*>(list, 0x10);
                   int count = At<int>(list, 0x18);
                   if (!array) continue;
-
                   for (int i = 0; i < count; i++) {
                       void* record = At<void*>(array, 0x20 + i * 8);
                       if (!record) continue;
                       void* item = Get<void*>(0xab0260, record);
                       if (!item || !Get<bool>(0xaa540c, item)) continue;
-                      if (!Get<bool>(kid ? 0xaa55c0 : 0xaa55a0, item)) continue;
-                      if (Get<bool>(0xaa562c, item) || Get<bool>(0xaa56f0, item)) continue; /* wedding, not for NPCs */
-                      if (Get<int>(0xaaffd0, record) != 1) continue;         /* Bea only */
-                      if (Game<bool (*)(void*, void*, void*)>(0x757a0c)(nullptr, record, nullptr)) continue; /* materials */
-                      if (Game<bool (*)(void*, void*, void*)>(0x757d90)(nullptr, record, nullptr)) continue;
-
-                      void* name = Get<void*>(0xaa48cc, item);
-                      void* desc = Get<void*>(0xaa4af0, item);
-                      if (Any(name, nullptr, NEVER) || Any(name, nullptr, ARMOR_NAME) || Any(desc, nullptr, ARMOR_TEXT)) continue;
-
-                      u32 tags = Seasons(item);
-                      if (!InSeason(tags, season)) continue;
-
+                      if (!Get<bool>(kid ? 0xaa55c0 : 0xaa55a0, item) || Get<bool>(0xaa56f0, item)) continue;
+                      if (FindRule(item)) continue; /* listed outfits follow the list */
                       u32 id = Get<u32>(0xaa43e8, item);
-                      if (id == wearing || !Game<bool (*)(void*, u32, void*)>(0x1eca8c)(human, id, nullptr)) continue;
-
-                      bool listed = false;
-                      for (int k = 0; k < na && !listed; k++) listed = any[k].id == id;
-                      if (listed) continue;
-                      if (tags && ns < 256) seasonal[ns++] = { record, id, true };
-                      if (na < 512) any[na++] = { record, id, tags != 0 };
+                      if (id != wearing && Game<bool (*)(void*, u32, void*)>(0x1eca8c)(human, id, nullptr)) pool.Add(id, false);
                   }
               }
-
-              if (!na) return false;
-              Pick p = (ns && Chance(PREFER_SEASONAL)) ? seasonal[Roll(ns)] : any[Roll(na)];
-
-              /* everything is free: add it to the bag only if they don't own it yet */
-              if (Game<int (*)(void*, u32, void*)>(0x1b85e8)(human, p.id, nullptr) <= 0)
-                  Game<int (*)(void*, u32, int, bool, void*)>(0x1b6ef8)(human, p.id, 1, false, nullptr);
-              return Game<bool (*)(void*, void*, u32, void*)>(0x1ec49c)(human, human, p.id, nullptr);
           }
 
-          /* 0 = default clothes, 1 = dressed and fine, 2 = wearing something out of season */
+          /* ---- change one villager ---- */
+          static bool s_busy = false;
+
+          static void Shop(void* human, int season) {
+              LoadOutfits();
+              bool kid = IsKid(human);
+              int district = District(human);
+              u32 wearing = Get<u32>(0x1ed644, human);
+              static Pool pool;
+              pool.na = pool.ns = 0;
+
+              for (int i = 0; i < s_outfitCount; i++) {
+                  const Outfit& o = s_outfits[i];
+                  if (o.id == wearing || !Suits(o, kid, season, district)) continue;
+                  if (!Game<bool (*)(void*, u32, void*)>(0x1eca8c)(human, o.id, nullptr)) continue;
+                  pool.Add(o.id, o.rule->seasons != 15);
+              }
+              AddUnlisted(pool, human, kid, wearing);
+              if (!pool.na) return;
+              u32 id = (pool.ns && Chance(PREFER_SEASONAL)) ? pool.seasonal[Roll(pool.ns)] : pool.all[Roll(pool.na)];
+
+              if (Game<int (*)(void*, u32, void*)>(0x1b85e8)(human, id, nullptr) <= 0)
+                  Game<int (*)(void*, u32, int, bool, void*)>(0x1b6ef8)(human, id, 1, false, nullptr);
+              Game<bool (*)(void*, void*, u32, void*)>(0x1ec49c)(human, human, id, nullptr);
+          }
+
+          /* 0 = default clothes, 1 = fine, 2 = wearing a listed outfit that doesn't fit */
           static int State(void* human, int season) {
+              LoadOutfits();
               u32 id = Get<u32>(0x1ed644, human);
               if (!id || id == Get<u32>(0x1ed69c, human)) return 0;
-              void* item = Game<void* (*)(void*, u32, void*)>(0xa35fac)(nullptr, id, nullptr);
-              if (!item) return 0;
-              return InSeason(Seasons(item), season) ? 1 : 2;
+              for (int i = 0; i < s_outfitCount; i++)
+                  if (s_outfits[i].id == id)
+                      return Suits(s_outfits[i], IsKid(human), season, District(human)) ? 1 : 2;
+              return 1;
           }
 
           /* ---- when to shop ---- */
