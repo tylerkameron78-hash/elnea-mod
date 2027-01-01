@@ -15,7 +15,7 @@ jobs:
           cd exlaunch
           sed -i 's/^PROGRAM_ID := .*/PROGRAM_ID := 01008E9007064000/' config.mk
           cat > source/program/main.cpp <<'CPP'
-                    #include "lib.hpp"
+          #include "lib.hpp"
 
           /* Elnea Kingdom 1.5.20 - Kingdom Wardrobe (outfits + seasons) */
 
@@ -125,6 +125,8 @@ jobs:
 
           static bool IsKid(void* h) { return Get<bool>(0x1bb778, h) || Get<bool>(0x1e77e8, h); }
 
+          static const uintptr_t JOB_CHECKS[] = { 0x1d8c00, 0x1d8c30, 0x1d8c60, 0x1d39dc, 0x1da63c, 0x1e77ac };
+
           static bool Eligible(void* h) {
               if (!h || !Get<bool>(0x1e5f7c, h)) return false;              /* living */
               if (Get<bool>(0x2b04ac, h) || Get<bool>(0x2b06a0, h)) return false; /* player, imu */
@@ -132,7 +134,11 @@ jobs:
               if (Get<bool>(0x2c0b00, h)) return false;                     /* you gave them their outfit */
               int group = Get<int>(0x1ec24c, h);
               if (IsKid(h)) return group == 0 || group == 7 || group == 9;
-              return Get<bool>(0x1bc10c, h) && group == 7;                  /* no job uniforms */
+              if (!Get<bool>(0x1bc10c, h) || (group != 0 && group != 7)) return false;
+              /* no job uniforms: knight, striker, gunner, farmer, temple, royal */
+              for (uintptr_t job : JOB_CHECKS)
+                  if (Get<bool>(job, h)) return false;
+              return true;
           }
 
           static bool Shop(void* human, int season) {
