@@ -221,8 +221,7 @@ jobs:
               if (!Eligible(human) || Seen(Get<u32>(0x2b4844, human))) return;
               int season = Season();
               int state = State(human, season);
-              /* TEST BUILD: also re-dress people who already changed */
-              if (state == 2 || Chance(IsKid(human) ? FIRST_CHILD : FIRST_ADULT)) Shop(human, season);
+              if (state == 2 || (state == 0 && Chance(IsKid(human) ? FIRST_CHILD : FIRST_ADULT))) Shop(human, season);
           }
 
           static void DailyPass() {
