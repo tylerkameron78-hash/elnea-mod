@@ -403,7 +403,7 @@ jobs:
                   if (!Game<bool (*)(void*, u32, void*)>(0x1eca8c)(human, o.id, nullptr)) continue;
                   pool.Add(o.id, o.rule->seasons != 15);
               }
-              AddUnlisted(pool, human, kid, wearing);
+              /* TEST: listed outfits only, so AddUnlisted is not called */
               if (!pool.na) return;
               u32 id = (pool.ns && Chance(PREFER_SEASONAL)) ? pool.seasonal[Roll(pool.ns)] : pool.all[Roll(pool.na)];
 
@@ -438,7 +438,9 @@ jobs:
               if (!Eligible(human) || Seen(Get<u32>(0x2b4844, human))) return;
               int season = Season();
               int state = State(human, season);
-              if (state == 2 || (state == 0 && Chance(IsKid(human) ? FIRST_CHILD : FIRST_ADULT))) Shop(human, season);
+              /* TEST: everyone eligible gets re-dressed when first seen */
+              (void)state;
+              Shop(human, season);
           }
 
           static void DailyPass() {
