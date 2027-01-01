@@ -10,19 +10,98 @@ jobs:
         run: |
           git clone --recursive https://github.com/shadowninja108/exlaunch.git exlaunch
 
-      - name: Write the test mod
+      - name: Write the Hermes test
         run: |
           cd exlaunch
           sed -i 's/^PROGRAM_ID := .*/PROGRAM_ID := 01008E9007064000/' config.mk
           cat > source/program/main.cpp <<'CPP'
           #include "lib.hpp"
 
+          /* Elnea Kingdom 1.5.20 - step 2: Hermes changes outfit once per game launch */
+
+          template<typename F> static F Game(uintptr_t offset) {
+              return reinterpret_cast<F>(exl::util::GetMainModuleInfo().m_Total.m_Start + offset);
+          }
+
+          static bool s_done = false;
+          static bool s_busy = false;
+
+          /* Game strings: length at 0x10, UTF-16 text at 0x14 */
+          static bool Has(const void* str, const char* word) {
+              if (!str) return false;
+              int len = *reinterpret_cast<const int*>(static_cast<const char*>(str) + 0x10);
+              const u16* text = reinterpret_cast<const u16*>(static_cast<const char*>(str) + 0x14);
+              for (int i = 0; i < len; i++) {
+                  int j = 0;
+                  while (word[j] && i + j < len && (text[i + j] | 0x20) == (word[j] | 0x20)) j++;
+                  if (!word[j]) return true;
+              }
+              return false;
+          }
+
+          static void ChangeOutfit(void* human) {
+              auto name       = Game<void* (*)(void*, void*)>(0x1f16b8);
+              auto current    = Game<u32 (*)(void*, void*)>(0x1ed644);
+              auto canWear    = Game<bool (*)(void*, u32, void*)>(0x1eca8c);
+              auto addItem    = Game<int (*)(void*, u32, int, bool, void*)>(0x1b6ef8);
+              auto setCostume = Game<bool (*)(void*, void*, u32, void*)>(0x1ec49c);
+              auto allItems   = Game<void* (*)(void*)>(0xa35f44);
+              auto itemId     = Game<u32 (*)(void*, void*)>(0xaa43e8);
+              auto itemName   = Game<void* (*)(void*, void*)>(0xaa48cc);
+              auto itemPrice  = Game<int (*)(void*, void*)>(0xaa4988);
+              auto isAdult    = Game<bool (*)(void*, void*)>(0xaa55a0);
+              auto isWedding  = Game<bool (*)(void*, void*)>(0xaa562c);
+
+              if (!Has(name(human, nullptr), "Hermes")) return;
+
+              char* list = static_cast<char*>(allItems(nullptr));
+              if (!list) return;
+              char* array = *reinterpret_cast<char**>(list + 0x10);
+              int count = *reinterpret_cast<int*>(list + 0x18);
+              if (!array) return;
+
+              u32 wearing = current(human, nullptr);
+              const char* blocked[] = { "armor", "armour", "mail", "pajama", "nightwear", "swim" };
+
+              for (int i = 0; i < count; i++) {
+                  void* item = *reinterpret_cast<void**>(array + 0x20 + i * 8);
+                  if (!item || !isAdult(item, nullptr) || isWedding(item, nullptr)) continue;
+                  if (itemPrice(item, nullptr) <= 0) continue;
+
+                  const void* title = itemName(item, nullptr);
+                  bool bad = false;
+                  for (const char* word : blocked) bad = bad || Has(title, word);
+                  if (bad) continue;
+
+                  u32 id = itemId(item, nullptr);
+                  if (id == wearing || !canWear(human, id, nullptr)) continue;
+
+                  /* The game only dresses someone in clothes that are in their bag */
+                  addItem(human, id, 1, false, nullptr);
+                  if (setCostume(human, human, id, nullptr)) {
+                      s_done = true;
+                      return;
+                  }
+                  return; /* stop rather than fill the bag */
+              }
+          }
+
+          HOOK_DEFINE_TRAMPOLINE(CreateModelHook) {
+              static void Callback(void* self, const void* method) {
+                  if (!s_done && !s_busy) {
+                      s_busy = true;
+                      auto humanData = Game<void* (*)(void*, void*)>(0x1c85a4);
+                      void* human = humanData(self, nullptr);
+                      if (human) ChangeOutfit(human);
+                      s_busy = false;
+                  }
+                  Orig(self, method);
+              }
+          };
+
           extern "C" void exl_main(void* x0, void* x1) {
               exl::hook::Initialize();
-
-              /* TEST: shop listing price always reads as 1 Bea (game 1.5.20) */
-              exl::patch::CodePatcher patcher(0xaaffc8);
-              patcher.Write<u32>(0x52800020); /* mov w0, #1 */
+              CreateModelHook::InstallAtOffset(0x1c9254);
           }
 
           extern "C" NORETURN void exl_exception_entry() {
