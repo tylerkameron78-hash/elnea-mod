@@ -10,98 +10,278 @@ jobs:
         run: |
           git clone --recursive https://github.com/shadowninja108/exlaunch.git exlaunch
 
-      - name: Write the Hermes test
+      - name: Write the wardrobe mod
         run: |
           cd exlaunch
           sed -i 's/^PROGRAM_ID := .*/PROGRAM_ID := 01008E9007064000/' config.mk
           cat > source/program/main.cpp <<'CPP'
-          #include "lib.hpp"
+                    #include "lib.hpp"
 
-          /* Elnea Kingdom 1.5.20 - step 2: Hermes changes outfit once per game launch */
+          /* Elnea Kingdom 1.5.20 - Kingdom Wardrobe (outfits + seasons) */
 
-          template<typename F> static F Game(uintptr_t offset) {
-              return reinterpret_cast<F>(exl::util::GetMainModuleInfo().m_Total.m_Start + offset);
+          /* ---- settings ---- */
+          static constexpr int FIRST_ADULT = 85;    /* % chance an undressed adult is dressed when first seen */
+          static constexpr int FIRST_CHILD = 80;
+          static constexpr int DAILY_NEW   = 15;    /* % per day, still undressed */
+          static constexpr int DAILY_AGAIN = 4;     /* % per day, already dressed */
+          static constexpr int NEW_SEASON  = 45;    /* % when the season changes */
+          static constexpr int MARKET      = 28;    /* % after visiting a market shop */
+          static constexpr int PREFER_SEASONAL = 75;
+          static constexpr int MAX_PRICE   = 2500;
+          static constexpr int KEEP_BEA    = 120;
+
+          static uintptr_t Base() { return exl::util::GetMainModuleInfo().m_Total.m_Start; }
+          template<typename F> static F Game(uintptr_t offset) { return reinterpret_cast<F>(Base() + offset); }
+          template<typename T> static T& At(void* p, uintptr_t off) { return *reinterpret_cast<T*>(static_cast<char*>(p) + off); }
+
+          /* Instance functions: (self, args..., method). Static ones: (unused, args..., method). */
+          template<typename R> static R Get(uintptr_t off, void* self) { return Game<R (*)(void*, void*)>(off)(self, nullptr); }
+
+          static int Roll(int n) {
+              static u64 s = 0;
+              if (!s) { asm volatile("mrs %0, cntpct_el0" : "=r"(s)); s |= 1; }
+              s ^= s << 13; s ^= s >> 7; s ^= s << 17;
+              return static_cast<int>(s % static_cast<u64>(n));
           }
+          static bool Chance(int percent) { return Roll(100) < percent; }
 
-          static bool s_done = false;
-          static bool s_busy = false;
+          /* ---- text: game strings are length at 0x10, UTF-16 at 0x14 ---- */
+          static int Lower(int c) { return (c >= 'A' && c <= 'Z') ? c + 32 : c; }
+          static bool Letter(int c) { return Lower(c) >= 'a' && Lower(c) <= 'z'; }
 
-          /* Game strings: length at 0x10, UTF-16 text at 0x14 */
-          static bool Has(const void* str, const char* word) {
+          /* whole word or phrase, with an optional trailing "s" */
+          static bool HasWord(void* str, const char* word) {
               if (!str) return false;
-              int len = *reinterpret_cast<const int*>(static_cast<const char*>(str) + 0x10);
-              const u16* text = reinterpret_cast<const u16*>(static_cast<const char*>(str) + 0x14);
+              int len = At<int>(str, 0x10);
+              const u16* t = reinterpret_cast<const u16*>(static_cast<char*>(str) + 0x14);
               for (int i = 0; i < len; i++) {
+                  if (i && Letter(t[i - 1])) continue;
                   int j = 0;
-                  while (word[j] && i + j < len && (text[i + j] | 0x20) == (word[j] | 0x20)) j++;
-                  if (!word[j]) return true;
+                  while (word[j] && i + j < len && Lower(t[i + j]) == word[j]) j++;
+                  if (word[j]) continue;
+                  int e = i + j;
+                  if (e < len && Lower(t[e]) == 's') e++;
+                  if (e >= len || !Letter(t[e])) return true;
               }
               return false;
           }
+          template<int N> static bool Any(void* a, void* b, const char* const (&words)[N]) {
+              for (const char* w : words) if (HasWord(a, w) || HasWord(b, w)) return true;
+              return false;
+          }
 
-          static void ChangeOutfit(void* human) {
-              auto name       = Game<void* (*)(void*, void*)>(0x1f16b8);
-              auto current    = Game<u32 (*)(void*, void*)>(0x1ed644);
-              auto canWear    = Game<bool (*)(void*, u32, void*)>(0x1eca8c);
-              auto addItem    = Game<int (*)(void*, u32, int, bool, void*)>(0x1b6ef8);
-              auto setCostume = Game<bool (*)(void*, void*, u32, void*)>(0x1ec49c);
-              auto allItems   = Game<void* (*)(void*)>(0xa35f44);
-              auto itemId     = Game<u32 (*)(void*, void*)>(0xaa43e8);
-              auto itemName   = Game<void* (*)(void*, void*)>(0xaa48cc);
-              auto itemPrice  = Game<int (*)(void*, void*)>(0xaa4988);
-              auto isAdult    = Game<bool (*)(void*, void*)>(0xaa55a0);
-              auto isWedding  = Game<bool (*)(void*, void*)>(0xaa562c);
+          static const char* const SPRING[] = { "spring", "cherry", "sakura", "blossom", "flower-trimmed", "flower trimmed", "children's day" };
+          static const char* const SUMMER[] = { "summer", "midsummer", "sailor", "seaside", "beach", "tropical", "aloha", "yukata", "sundress",
+              "straw hat", "short-sleeve", "short sleeve", "sleeveless", "hot days", "resort", "sunshine" };
+          static const char* const AUTUMN[] = { "autumn", "autumnal", "maple", "momiji", "harvest", "halloween", "spooky", "witch", "vampire",
+              "in fall", "for fall", "fall colors", "astral day" };
+          static const char* const WINTER[] = { "winter", "noel", "santa", "christmas", "xmas", "holly", "reindeer", "snow", "snowy", "frost",
+              "fluffy", "fur", "furs", "fur-lined", "new year", "furisode", "parka", "muffler", "scarf", "cold weather", "cold-weather",
+              "for the cold", "overcoat", "duffle", "heavy coat", "felt coat", "knit", "knitted", "wool", "woolen", "sweater",
+              "keep warm", "keeps you warm", "stay warm" };
 
-              if (!Has(name(human, nullptr), "Hermes")) return;
+          static const char* const NEVER[] = { "naked", "swim", "swimsuit", "swimwear", "bikini", "bathing", "bath", "bathrobe", "wedding", "bridal",
+              "bride", "groom", "nightwear", "pajama", "pyjama", "sleepwear", "loungewear", "underwear", "ghost", "skeleton", "monster",
+              "try-on", "trial outfit", "disguise", "traveler's garb", "traveller's garb" };
+          static const char* const ARMOR_NAME[] = { "armor", "armour", "mail", "chainmail", "plate", "cuirass", "breastplate", "gauntlet",
+              "knight", "dragoon", "cavalry", "soldier", "warrior", "samurai", "battle", "combat", "hero", "uniform" };
+          static const char* const ARMOR_TEXT[] = { "worn by knights", "worn by warriors", "worn by heroes", "worn by soldiers",
+              "used in battle", "for battle", "for combat", "in dungeons", "armor", "armour" };
 
-              char* list = static_cast<char*>(allItems(nullptr));
-              if (!list) return;
-              char* array = *reinterpret_cast<char**>(list + 0x10);
-              int count = *reinterpret_cast<int*>(list + 0x18);
-              if (!array) return;
+          /* bit 0 = spring ... bit 3 = winter; 0 = wear any time */
+          static u32 Seasons(void* item) {
+              void* n = Get<void*>(0xaa48cc, item);
+              void* d = Get<void*>(0xaa4af0, item);
+              return (Any(n, d, SPRING) ? 1u : 0u) | (Any(n, d, SUMMER) ? 2u : 0u) |
+                     (Any(n, d, AUTUMN) ? 4u : 0u) | (Any(n, d, WINTER) ? 8u : 0u);
+          }
 
-              u32 wearing = current(human, nullptr);
-              const char* blocked[] = { "armor", "armour", "mail", "pajama", "nightwear", "swim" };
+          static int Season() { /* 1 spring .. 4 winter */
+              void* today = Game<void* (*)(void*, void*)>(0x6d112c)(nullptr, nullptr);
+              return today ? Get<int>(0x8be770, today) : 0;
+          }
+          static bool InSeason(u32 tags, int season) {
+              return !tags || season < 1 || season > 4 || (tags & (1u << (season - 1)));
+          }
 
-              for (int i = 0; i < count; i++) {
-                  void* item = *reinterpret_cast<void**>(array + 0x20 + i * 8);
-                  if (!item || !isAdult(item, nullptr) || isWedding(item, nullptr)) continue;
-                  if (itemPrice(item, nullptr) <= 0) continue;
+          /* ---- the game's own shop stock ---- */
+          static void* NewShop(u32 shopId, void* human) {
+              u8& ready = *reinterpret_cast<u8*>(Base() + 0x26b6e13);
+              if (!(ready & 1)) {
+                  u32 index = **reinterpret_cast<u32**>(Base() + 0x2669938);
+                  Game<void (*)(u32)>(0xc3e6ec)(index);
+                  ready = 1;
+              }
+              void* klass = **reinterpret_cast<void***>(Base() + 0x2644250);
+              void* shop = Game<void* (*)(void*)>(0xc7b5dc)(klass);
+              if (shop) Game<void (*)(void*, u32, void*, void*)>(0x75d838)(shop, shopId, human, nullptr);
+              return shop;
+          }
 
-                  const void* title = itemName(item, nullptr);
-                  bool bad = false;
-                  for (const char* word : blocked) bad = bad || Has(title, word);
-                  if (bad) continue;
+          struct Pick { void* record; u32 id; bool seasonal; };
 
-                  u32 id = itemId(item, nullptr);
-                  if (id == wearing || !canWear(human, id, nullptr)) continue;
+          /* ---- one villager ---- */
+          static bool s_busy = false;
 
-                  /* The game only dresses someone in clothes that are in their bag */
-                  addItem(human, id, 1, false, nullptr);
-                  if (setCostume(human, human, id, nullptr)) {
-                      s_done = true;
-                      return;
+          static bool IsKid(void* h) { return Get<bool>(0x1bb778, h) || Get<bool>(0x1e77e8, h); }
+
+          static bool Eligible(void* h) {
+              if (!h || !Get<bool>(0x1e5f7c, h)) return false;              /* living */
+              if (Get<bool>(0x2b04ac, h) || Get<bool>(0x2b06a0, h)) return false; /* player, imu */
+              if (Get<bool>(0x1e298c, h)) return false;                     /* traveler */
+              if (Get<bool>(0x2c0b00, h)) return false;                     /* you gave them their outfit */
+              int group = Get<int>(0x1ec24c, h);
+              if (IsKid(h)) return group == 0 || group == 7 || group == 9;
+              return Get<bool>(0x1bc10c, h) && group == 7;                  /* no job uniforms */
+          }
+
+          static bool Shop(void* human, int season) {
+              bool kid = IsKid(human);
+              u32 wearing = Get<u32>(0x1ed644, human);
+              static Pick seasonal[64], any[192];
+              int ns = 0, na = 0;
+
+              for (u32 shopId = 7; shopId <= 8; shopId++) {                 /* the two tailor shops */
+                  void* shop = NewShop(shopId, human);
+                  if (!shop) continue;
+                  void* list = At<void*>(shop, 0x18);
+                  if (!list) continue;
+                  char* array = At<char*>(list, 0x10);
+                  int count = At<int>(list, 0x18);
+                  if (!array) continue;
+
+                  for (int i = 0; i < count; i++) {
+                      void* record = At<void*>(array, 0x20 + i * 8);
+                      if (!record) continue;
+                      void* item = Get<void*>(0xab0260, record);
+                      if (!item || !Get<bool>(0xaa540c, item)) continue;
+                      if (!Get<bool>(kid ? 0xaa55c0 : 0xaa55a0, item)) continue;
+                      if (Get<bool>(0xaa562c, item) || Get<bool>(0xaa56f0, item)) continue; /* wedding, not for NPCs */
+                      if (Get<int>(0xaaffd0, record) != 1) continue;         /* Bea only */
+                      if (Game<bool (*)(void*, void*, void*)>(0x757a0c)(nullptr, record, nullptr)) continue; /* materials */
+                      if (Game<bool (*)(void*, void*, void*)>(0x757d90)(nullptr, record, nullptr)) continue;
+
+                      void* name = Get<void*>(0xaa48cc, item);
+                      void* desc = Get<void*>(0xaa4af0, item);
+                      if (Any(name, nullptr, NEVER) || Any(name, nullptr, ARMOR_NAME) || Any(desc, nullptr, ARMOR_TEXT)) continue;
+
+                      u32 tags = Seasons(item);
+                      if (!InSeason(tags, season)) continue;
+
+                      u32 id = Get<u32>(0xaa43e8, item);
+                      if (id == wearing || !Game<bool (*)(void*, u32, void*)>(0x1eca8c)(human, id, nullptr)) continue;
+
+                      bool owned = Game<int (*)(void*, u32, void*)>(0x1b85e8)(human, id, nullptr) > 0;
+                      if (!kid && !owned) {
+                          int price = Game<int (*)(void*, void*, void*, int, void*)>(0x758a30)(nullptr, human, record, 1, nullptr);
+                          if (price > MAX_PRICE || Get<int>(0x1ac4a8, human) - price < KEEP_BEA) continue;
+                          if (!Game<bool (*)(void*, void*, void*, int, bool, void*)>(0x758364)(nullptr, human, record, 1, true, nullptr)) continue;
+                      }
+
+                      if (tags && ns < 64) seasonal[ns++] = { record, id, true };
+                      if (na < 192) any[na++] = { record, id, tags != 0 };
                   }
-                  return; /* stop rather than fill the bag */
+              }
+
+              if (!na) return false;
+              Pick p = (ns && Chance(PREFER_SEASONAL)) ? seasonal[Roll(ns)] : any[Roll(na)];
+
+              if (Game<int (*)(void*, u32, void*)>(0x1b85e8)(human, p.id, nullptr) <= 0) {
+                  if (kid) {                                                 /* children don't pay */
+                      Game<int (*)(void*, u32, int, bool, void*)>(0x1b6ef8)(human, p.id, 1, false, nullptr);
+                  } else if (!Game<bool (*)(void*, void*, void*, int, void*)>(0x75bbfc)(nullptr, human, p.record, 1, nullptr)) {
+                      return false;
+                  }
+              }
+              return Game<bool (*)(void*, void*, u32, void*)>(0x1ec49c)(human, human, p.id, nullptr);
+          }
+
+          /* 0 = default clothes, 1 = dressed and fine, 2 = wearing something out of season */
+          static int State(void* human, int season) {
+              u32 id = Get<u32>(0x1ed644, human);
+              if (!id || id == Get<u32>(0x1ed69c, human)) return 0;
+              void* item = Game<void* (*)(void*, u32, void*)>(0xa35fac)(nullptr, id, nullptr);
+              if (!item) return 0;
+              return InSeason(Seasons(item), season) ? 1 : 2;
+          }
+
+          /* ---- when to shop ---- */
+          static u32 s_seen[2048];
+          static int s_seenCount = 0;
+          static int s_lastSeason = 0;
+
+          static bool Seen(u32 id) {
+              for (int i = 0; i < s_seenCount; i++) if (s_seen[i] == id) return true;
+              if (s_seenCount < 2048) s_seen[s_seenCount++] = id;
+              return false;
+          }
+
+          static void FirstLook(void* human) {
+              if (!Eligible(human) || Seen(Get<u32>(0x2b4844, human))) return;
+              int season = Season();
+              int state = State(human, season);
+              if (state == 2 || (state == 0 && Chance(IsKid(human) ? FIRST_CHILD : FIRST_ADULT))) Shop(human, season);
+          }
+
+          static void DailyPass() {
+              void* list = Game<void* (*)(void*, void*)>(0x6e4d50)(nullptr, nullptr);
+              if (!list) return;
+              int season = Season();
+              bool changed = s_lastSeason && season != s_lastSeason;
+              s_lastSeason = season;
+
+              int count = At<int>(list, 0x18);
+              for (int i = 0; i < count; i++) {
+                  char* array = At<char*>(list, 0x10);
+                  if (!array) return;
+                  void* human = At<void*>(array, 0x20 + i * 8);
+                  if (!Eligible(human)) continue;
+                  int state = State(human, season);
+                  bool go = state == 2 || Chance(state == 0 ? DAILY_NEW : (changed ? NEW_SEASON : DAILY_AGAIN));
+                  if (go) Shop(human, season);
               }
           }
 
           HOOK_DEFINE_TRAMPOLINE(CreateModelHook) {
               static void Callback(void* self, const void* method) {
-                  if (!s_done && !s_busy) {
+                  if (!s_busy) {
                       s_busy = true;
-                      auto humanData = Game<void* (*)(void*, void*)>(0x1c85a4);
-                      void* human = humanData(self, nullptr);
-                      if (human) ChangeOutfit(human);
+                      FirstLook(Get<void*>(0x1c85a4, self));
                       s_busy = false;
                   }
                   Orig(self, method);
               }
           };
 
+          HOOK_DEFINE_TRAMPOLINE(DailyHook) {
+              static void Callback(void* self, const void* method) {
+                  Orig(self, method);
+                  if (!s_busy) {
+                      s_busy = true;
+                      DailyPass();
+                      s_busy = false;
+                  }
+              }
+          };
+
+          HOOK_DEFINE_TRAMPOLINE(MarketHook) {
+              static bool Callback(void* self, u32 shopId, const void* method) {
+                  bool result = Orig(self, shopId, method);
+                  if (result && !s_busy && Chance(MARKET)) {
+                      s_busy = true;
+                      void* human = Get<void*>(0x1c85a4, self);
+                      if (Eligible(human)) Shop(human, Season());
+                      s_busy = false;
+                  }
+                  return result;
+              }
+          };
+
           extern "C" void exl_main(void* x0, void* x1) {
               exl::hook::Initialize();
               CreateModelHook::InstallAtOffset(0x1c9254);
+              DailyHook::InstallAtOffset(0x6d01b0);
+              MarketHook::InstallAtOffset(0x1d0180);
           }
 
           extern "C" NORETURN void exl_exception_entry() {
@@ -118,6 +298,6 @@ jobs:
       - name: Save the result
         uses: actions/upload-artifact@v4
         with:
-          name: elnea-test-mod
+          name: elnea-wardrobe-mod
           path: exlaunch/deploy/subsdk9
           if-no-files-found: error
