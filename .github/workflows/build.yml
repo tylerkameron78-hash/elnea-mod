@@ -27,8 +27,6 @@ jobs:
           static constexpr int NEW_SEASON  = 45;    /* % when the season changes */
           static constexpr int MARKET      = 28;    /* % after visiting a market shop */
           static constexpr int PREFER_SEASONAL = 75;
-          static constexpr int MAX_PRICE   = 2500;
-          static constexpr int KEEP_BEA    = 120;
 
           static uintptr_t Base() { return exl::util::GetMainModuleInfo().m_Total.m_Start; }
           template<typename F> static F Game(uintptr_t offset) { return reinterpret_cast<F>(Base() + offset); }
@@ -177,13 +175,6 @@ jobs:
                       u32 id = Get<u32>(0xaa43e8, item);
                       if (id == wearing || !Game<bool (*)(void*, u32, void*)>(0x1eca8c)(human, id, nullptr)) continue;
 
-                      bool owned = Game<int (*)(void*, u32, void*)>(0x1b85e8)(human, id, nullptr) > 0;
-                      if (!kid && !owned) {
-                          int price = Game<int (*)(void*, void*, void*, int, void*)>(0x758a30)(nullptr, human, record, 1, nullptr);
-                          if (price > MAX_PRICE || Get<int>(0x1ac4a8, human) - price < KEEP_BEA) continue;
-                          if (!Game<bool (*)(void*, void*, void*, int, bool, void*)>(0x758364)(nullptr, human, record, 1, true, nullptr)) continue;
-                      }
-
                       if (tags && ns < 64) seasonal[ns++] = { record, id, true };
                       if (na < 192) any[na++] = { record, id, tags != 0 };
                   }
@@ -192,13 +183,9 @@ jobs:
               if (!na) return false;
               Pick p = (ns && Chance(PREFER_SEASONAL)) ? seasonal[Roll(ns)] : any[Roll(na)];
 
-              if (Game<int (*)(void*, u32, void*)>(0x1b85e8)(human, p.id, nullptr) <= 0) {
-                  if (kid) {                                                 /* children don't pay */
-                      Game<int (*)(void*, u32, int, bool, void*)>(0x1b6ef8)(human, p.id, 1, false, nullptr);
-                  } else if (!Game<bool (*)(void*, void*, void*, int, void*)>(0x75bbfc)(nullptr, human, p.record, 1, nullptr)) {
-                      return false;
-                  }
-              }
+              /* everything is free: add it to the bag only if they don't own it yet */
+              if (Game<int (*)(void*, u32, void*)>(0x1b85e8)(human, p.id, nullptr) <= 0)
+                  Game<int (*)(void*, u32, int, bool, void*)>(0x1b6ef8)(human, p.id, 1, false, nullptr);
               return Game<bool (*)(void*, void*, u32, void*)>(0x1ec49c)(human, human, p.id, nullptr);
           }
 
