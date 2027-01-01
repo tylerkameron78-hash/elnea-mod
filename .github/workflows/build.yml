@@ -142,11 +142,16 @@ jobs:
           static bool Shop(void* human, int season) {
               bool kid = IsKid(human);
               u32 wearing = Get<u32>(0x1ed644, human);
-              static Pick seasonal[64], any[192];
+              static Pick seasonal[256], any[512];
               int ns = 0, na = 0;
 
-              for (u32 shopId = 7; shopId <= 8; shopId++) {                 /* the two tailor shops */
-                  void* shop = NewShop(shopId, human);
+              /* what you see in the shop, plus what the villager could see themselves (kids' clothes) */
+              void* player = Game<void* (*)(void*, void*)>(0x6d57b0)(nullptr, nullptr);
+              for (int pass = 0; pass < 4; pass++) {
+                  u32 shopId = 7 + (pass & 1);
+                  void* viewer = (pass < 2) ? player : human;
+                  if (!viewer) continue;
+                  void* shop = NewShop(shopId, viewer);
                   if (!shop) continue;
                   void* list = At<void*>(shop, 0x18);
                   if (!list) continue;
@@ -175,8 +180,11 @@ jobs:
                       u32 id = Get<u32>(0xaa43e8, item);
                       if (id == wearing || !Game<bool (*)(void*, u32, void*)>(0x1eca8c)(human, id, nullptr)) continue;
 
-                      if (tags && ns < 64) seasonal[ns++] = { record, id, true };
-                      if (na < 192) any[na++] = { record, id, tags != 0 };
+                      bool listed = false;
+                      for (int k = 0; k < na && !listed; k++) listed = any[k].id == id;
+                      if (listed) continue;
+                      if (tags && ns < 256) seasonal[ns++] = { record, id, true };
+                      if (na < 512) any[na++] = { record, id, tags != 0 };
                   }
               }
 
@@ -213,7 +221,8 @@ jobs:
               if (!Eligible(human) || Seen(Get<u32>(0x2b4844, human))) return;
               int season = Season();
               int state = State(human, season);
-              if (state == 2 || (state == 0 && Chance(IsKid(human) ? FIRST_CHILD : FIRST_ADULT))) Shop(human, season);
+              /* TEST BUILD: also re-dress people who already changed */
+              if (state == 2 || Chance(IsKid(human) ? FIRST_CHILD : FIRST_ADULT)) Shop(human, season);
           }
 
           static void DailyPass() {
