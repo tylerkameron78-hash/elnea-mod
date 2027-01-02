@@ -421,55 +421,111 @@ jobs:
               }
           }
 
-          /* ---- TEST: draw Hermes with rose pink hair (#E88AA8), nothing is saved ---- */
-          static void* s_hermes = nullptr;
-          static bool s_pinkNow = false;
-          static float* s_patched = nullptr;   /* the game's colour entry we borrowed */
-          static float s_original[8];
+          /* ======== HAIR COLOURS ======== */
+          static constexpr bool HAIR_ENABLED = true;   /* set to false to build the outfits only */
+          static constexpr int FIRST_NEW_COLOR = 101;
 
-          static void RememberHermes(void* human) {
-              if (!human) return;
-              void* data = Get<void*>(0x1c85a4, human);
-              if (!data) return;
-              char name[64];
-              Normalize(Get<void*>(0x1f16b8, data), name);
-              for (const char* p = name; *p; p++) {
-                  const char* a = p;
-                  const char* b = "hermes";
-                  while (*b && *a == *b) { a++; b++; }
-                  if (!*b) { s_hermes = human; return; }
-              }
+          /* Only ever add to the END: saves remember colours by number. The second value is the closest original colour, used for beards. */
+          struct HairColor { u32 rgb; int base; };
+          static const HairColor HAIR[] = {
+              { 0xC8323E, 3 }, /* 101 Scarlet */
+              { 0xA92350, 3 }, /* 102 Cherry */
+              { 0xD66A91, 3 }, /* 103 Rose Pink */
+              { 0xE58DBB, 3 }, /* 104 Bubblegum */
+              { 0xC43D78, 3 }, /* 105 Hot Raspberry */
+              { 0xA84983, 3 }, /* 106 Dusty Magenta */
+              { 0xA58ACB, 7 }, /* 107 Lavender */
+              { 0x75439A, 7 }, /* 108 Amethyst Purple */
+              { 0x542D78, 7 }, /* 109 Deep Purple */
+              { 0x788BC5, 7 }, /* 110 Periwinkle */
+              { 0x477EAA, 7 }, /* 111 Denim */
+              { 0x385C9E, 7 }, /* 112 Royal Blue */
+              { 0x40AFA9, 7 }, /* 113 Turquoise */
+              { 0x287F7C, 7 }, /* 114 Teal */
+              { 0x287C59, 8 }, /* 115 Emerald */
+              { 0x83A875, 8 }, /* 116 Sage Green */
+              { 0xA5B94C, 8 }, /* 117 Yellow Green */
+              { 0xD9A638, 4 }, /* 118 Gold */
+              { 0xD97837, 6 }, /* 119 Tangerine */
+              { 0xB95735, 6 }, /* 120 Burnt Orange */
+          };
+          static constexpr int HAIR_COUNT = sizeof(HAIR) / sizeof(HAIR[0]);
+          static bool IsNewColor(int n) { return n >= FIRST_NEW_COLOR && n < FIRST_NEW_COLOR + HAIR_COUNT; }
+          static int BaseColor(int n) { return IsNewColor(n) ? HAIR[n - FIRST_NEW_COLOR].base : n; }
+
+          static void SetRgb(float* out, u32 rgb, float r, float g, float b) {
+              out[0] = ((rgb >> 16) & 255) / 255.0f * r;
+              out[1] = ((rgb >> 8) & 255) / 255.0f * g;
+              out[2] = (rgb & 255) / 255.0f * b;
+              out[3] = 1.0f;
           }
 
+          /* the game's colour lookup: build a fresh entry for new numbers */
           HOOK_DEFINE_TRAMPOLINE(HairDataHook) {
               static void* Callback(void* unused, int color, const void* method) {
-                  void* data = Orig(unused, color, method);
-                  if (s_pinkNow && data && !s_patched) {
-                      s_patched = &At<float>(data, 0x14);   /* hair colour, then shadow colour */
-                      for (int i = 0; i < 8; i++) s_original[i] = s_patched[i];
-                      const float pink[8] = { 0.910f, 0.541f, 0.659f, 1.0f,  0.655f, 0.330f, 0.475f, 1.0f };
-                      for (int i = 0; i < 8; i++) s_patched[i] = pink[i];
-                  }
+                  if (!IsNewColor(color)) return Orig(unused, color, method);
+                  void* base = Orig(unused, BaseColor(color), method);
+                  if (!base) return base;
+                  void* data = Game<void* (*)(void*)>(0xc7b5dc)(At<void*>(base, 0));
+                  if (!data) return base;
+                  for (int off = 0x10; off < 0x80; off += 8) At<u64>(data, off) = At<u64>(base, off);
+                  At<int>(data, 0x10) = color;
+                  u32 rgb = HAIR[color - FIRST_NEW_COLOR].rgb;
+                  SetRgb(&At<float>(data, 0x14), rgb, 1.0f, 1.0f, 1.0f);    /* hair */
+                  SetRgb(&At<float>(data, 0x24), rgb, 0.72f, 0.61f, 0.72f); /* shadow */
                   return data;
               }
           };
 
-          HOOK_DEFINE_TRAMPOLINE(HairColorHook) {
-              static bool Callback(void* model, int color, const void* method) {
-                  s_pinkNow = s_hermes && Get<void*>(0x1c9054, s_hermes) == model;
-                  bool result = Orig(model, color, method);
-                  s_pinkNow = false;
-                  if (s_patched) {                          /* give the colour back */
-                      for (int i = 0; i < 8; i++) s_patched[i] = s_original[i];
-                      s_patched = nullptr;
-                  }
-                  return result;
+          /* the game squeezes colour numbers into its own range, so store new ones directly */
+          HOOK_DEFINE_TRAMPOLINE(DyeHook) {
+              static void Callback(void* appearance, int value, const void* method) {
+                  if (IsNewColor(value)) At<u8>(appearance, 0x16) = static_cast<u8>(value);
+                  else Orig(appearance, value, method);
               }
           };
+          HOOK_DEFINE_TRAMPOLINE(NaturalHook) {
+              static void Callback(void* appearance, int value, const void* method) {
+                  if (IsNewColor(value)) At<u8>(appearance, 0x10) = At<u8>(appearance, 0x16) = static_cast<u8>(value);
+                  else Orig(appearance, value, method);
+              }
+          };
+          HOOK_DEFINE_TRAMPOLINE(HairTextHook) {
+              static void* Callback(void* unused, int color, const void* method) { return Orig(unused, BaseColor(color), method); }
+          };
+          HOOK_DEFINE_TRAMPOLINE(BeardNameHook) {
+              static void* Callback(void* unused, int type, int color, const void* method) { return Orig(unused, type, BaseColor(color), method); }
+          };
+
+          /* TEST ONLY: Hermes becomes Rose Pink (103). If that was saved and loaded, next launch he becomes Teal (114). */
+          static bool s_hermesDone = false;
+          static void HairTest(void* human) {
+              if (!HAIR_ENABLED || s_hermesDone || !human) return;
+              void* data = Get<void*>(0x1c85a4, human);
+              if (!data) return;
+              char name[64];
+              Normalize(Get<void*>(0x1f16b8, data), name);
+              bool found = false;
+              for (const char* p = name; *p && !found; p++) {
+                  const char* a = p;
+                  const char* b = "hermes";
+                  while (*b && *a == *b) { a++; b++; }
+                  found = !*b;
+              }
+              if (!found) return;
+              void* profile = Game<void* (*)(void*, u32, void*)>(0x6dd254)(nullptr, Get<u32>(0x2b4844, data), nullptr);
+              if (!profile) return;
+              void* appearance = At<void*>(profile, 0x30);
+              if (!appearance) return;
+              s_hermesDone = true;
+              int natural = At<u8>(appearance, 0x10);
+              if (natural == 114) return;
+              At<u8>(appearance, 0x10) = At<u8>(appearance, 0x16) = (natural == 103) ? 114 : 103;
+          }
 
           HOOK_DEFINE_TRAMPOLINE(CreateModelHook) {
               static void Callback(void* self, const void* method) {
-                  RememberHermes(self);
+                  HairTest(self);
                   if (!s_busy) {
                       s_busy = true;
                       FirstLook(Get<void*>(0x1c85a4, self));
@@ -505,8 +561,13 @@ jobs:
 
           extern "C" void exl_main(void* x0, void* x1) {
               exl::hook::Initialize();
-              HairDataHook::InstallAtOffset(0x2df1a4);
-              HairColorHook::InstallAtOffset(0x596b58);
+              if (HAIR_ENABLED) {
+                  HairDataHook::InstallAtOffset(0x2df1a4);
+                  DyeHook::InstallAtOffset(0x2df5c8);
+                  NaturalHook::InstallAtOffset(0x2ddeac);
+                  HairTextHook::InstallAtOffset(0x2dec2c);
+                  BeardNameHook::InstallAtOffset(0x2df490);
+              }
               CreateModelHook::InstallAtOffset(0x1c9254);
               DailyHook::InstallAtOffset(0x6d01b0);
               MarketHook::InstallAtOffset(0x1d0180);
