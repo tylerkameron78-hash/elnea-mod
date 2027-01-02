@@ -55,27 +55,27 @@ jobs:
               { "sunsetweddingattire", 4, 1 }, /* Sunset Wedding Attire */
               { "nightseaweddingattire", 8, 1 }, /* Night Sea Wedding Attire */
               { "sakuraweddingattire", 1, 1 }, /* Sakura Wedding Attire */
-              { "comfysakuraknightclothes", 1, 21 }, /* Comfy Sakura Knight Clothes */
+              { "comfysakuraknightclothes", 1, 17 }, /* Comfy Sakura Knight Clothes */
               { "traditionalattiresakura", 0, 0 }, /* Traditional Attire: Sakura */
               { "ourmajestysblkarmor", 0, 0 }, /* Our Majesty's Blk Armor */
               { "blksteelknightarmor", 0, 0 }, /* Blk Steel Knight Armor */
               { "blkleathersoldiergarb", 0, 0 }, /* Blk Leather Soldier Garb */
               { "blkscholarsuniform", 0, 0 }, /* Blk Scholar's Uniform */
               { "blkancestralgarb", 0, 0 }, /* Blk Ancestral Garb */
-              { "comfycrimsonknightclothes", 4, 21 }, /* Comfy Crimson Knight Clothes */
+              { "comfycrimsonknightclothes", 4, 17 }, /* Comfy Crimson Knight Clothes */
               { "crimsonancestralgarb", 0, 0 }, /* Crimson Ancestral Garb */
               { "jadeancestralgarb", 0, 0 }, /* Jade Ancestral Garb */
               { "traditionalgreenoutfit", 0, 0 }, /* Traditional Green Outfit */
               { "navyancestralgarb", 0, 0 }, /* Navy Ancestral Garb */
-              { "forestersgarb", 15, 24 }, /* Forester's Garb */
+              { "forestersgarb", 15, 26 }, /* Forester's Garb */
               { "noeloutfit", 0, 0 }, /* Noel Outfit */
               { "newyearformalwear", 10, 0 }, /* New Year Formal Wear */
-              { "narueluoutfitsakura", 1, 10 }, /* Naruelu Outfit: Sakura */
-              { "narueluoutfitjade", 2, 10 }, /* Naruelu Outfit: Jade */
+              { "narueluoutfitsakura", 1, 14 }, /* Naruelu Outfit: Sakura */
+              { "narueluoutfitjade", 2, 14 }, /* Naruelu Outfit: Jade */
               { "emeraldsummerdress", 3, 5 }, /* Emerald Summer Dress */
               { "citrussummerdress", 3, 5 }, /* Citrus Summer Dress */
-              { "devoncoatnavy", 8, 9 }, /* Devon Coat: Navy */
-              { "devoncoatcharcoal", 4, 9 }, /* Devon Coat: Charcoal */
+              { "devoncoatnavy", 8, 25 }, /* Devon Coat: Navy */
+              { "devoncoatcharcoal", 4, 25 }, /* Devon Coat: Charcoal */
               { "darkrosesweater", 12, 0 }, /* Dark Rose Sweater */
               { "mossgreensweater", 12, 0 }, /* Moss Green Sweater */
               { "southernnobleattirewhite", 0, 0 }, /* Southern Noble Attire: White */
@@ -87,7 +87,7 @@ jobs:
               { "navysailoruniform", 1, 4 }, /* Navy Sailor Uniform */
               { "charcoalsailoruniform", 4, 4 }, /* Charcoal Sailor Uniform */
               { "summersailoruniformwhite", 2, 4 }, /* Summer Sailor Uniform: White */
-              { "braveheroswaruniform", 15, 24 }, /* Brave Hero's War Uniform */
+              { "braveheroswaruniform", 15, 28 }, /* Brave Hero's War Uniform */
               { "summersunfloweroutfit", 2, 0 }, /* Summer Sunflower Outfit */
               { "wizardhalloweencostume", 4, 16 }, /* Wizard Halloween Costume */
               { "whitewizardcoat", 8, 16 }, /* White Wizard Coat */
@@ -115,11 +115,11 @@ jobs:
               { "sakuraformalkimono", 3, 0 }, /* Sakura Formal Kimono */
               { "guidingbutterflyyukata", 6, 0 }, /* Guiding Butterfly Yukata */
               { "springteapartygarbgalphin", 15, 17 }, /* Spring Tea Party Garb: Galphin */
-              { "islandbreeze", 7, 0 }, /* Island Breeze */
-              { "islandpastel", 7, 0 }, /* Island Pastel */
+              { "islandbreeze", 3, 0 }, /* Island Breeze */
+              { "islandpastel", 3, 0 }, /* Island Pastel */
               { "islandcitrus", 3, 0 }, /* Island Citrus */
-              { "islandberry", 5, 0 }, /* Island Berry */
-              { "islandflower", 6, 0 }, /* Island Flower */
+              { "islandberry", 3, 0 }, /* Island Berry */
+              { "islandflower", 3, 0 }, /* Island Flower */
               { "pioneerautumnoutfitblue", 6, 0 }, /* Pioneer Autumn Outfit: Blue */
               { "pioneerautumnoutfitsilver", 12, 0 }, /* Pioneer Autumn Outfit: Silver */
               { "pioneerspringoutfitpk", 5, 0 }, /* Pioneer Spring Outfit: Pk */
@@ -127,9 +127,9 @@ jobs:
               { "pioneersummeroutfit", 10, 0 }, /* Pioneer Summer Outfit */
               { "pioneersummeroutfitaqua", 10, 0 }, /* Pioneer Summer Outfit: Aqua */
               { "pioneersummeroutfitberry", 6, 0 }, /* Pioneer Summer Outfit: Berry */
-              { "pioneersummeroutfitcitrus", 3, 0 }, /* Pioneer Summer Outfit: Citrus */
+              { "pioneersummeroutfitcitrus", 6, 0 }, /* Pioneer Summer Outfit: Citrus */
               { "eleganttwilightdress", 15, 16 }, /* Elegant Twilight Dress */
-              { "boacoat", 4, 17 }, /* Boa Coat */
+              { "boacoatbeige", 4, 17 }, /* Boa Coat: Beige */
               { "festiveboacoat", 12, 17 }, /* Festive Boa Coat */
               { "snowwhiteboacoat", 8, 17 }, /* Snow White Boa Coat */
               { "huashanstyleformalred", 0, 0 }, /* Huashan-style Formal: Red */
@@ -142,8 +142,8 @@ jobs:
               { "softwhitecoat", 8, 6 }, /* Soft White Coat */
               { "ancestralgarbviolet", 15, 2 }, /* Ancestral Garb: Violet */
               { "wamagewearsakura", 1, 16 }, /* Wa Mage Wear: Sakura */
-              { "flowertrimmedwearmint", 12, 26 }, /* Flower Trimmed Wear: Mint */
-              { "flowertrimmedwearsakura", 5, 26 }, /* Flower Trimmed Wear: Sakura */
+              { "flowertrimmedwearmint", 12, 0 }, /* Flower Trimmed Wear: Mint */
+              { "flowertrimmedwearsakura", 5, 0 }, /* Flower Trimmed Wear: Sakura */
               { "civilianformalwear", 15, 21 }, /* Civilian Formal Wear */
               { "whitetravelersgarb", 15, 4 }, /* White Traveler's Garb */
               { "redtravelersgarb", 12, 4 }, /* Red Traveler's Garb */
@@ -155,8 +155,8 @@ jobs:
               { "redwhitesuikan", 8, 0 }, /* Red & White Suikan */
               { "emeraldoutingclothes", 3, 5 }, /* Emerald Outing Clothes */
               { "citrusoutingclothes", 3, 5 }, /* Citrus Outing Clothes */
-              { "kidsfeltcoatnavy", 8, 9 }, /* Kid's Felt Coat: Navy */
-              { "kidsfeltcoatcharcoal", 4, 9 }, /* Kid's Felt Coat: Charcoal */
+              { "kidsfeltcoatnavy", 8, 25 }, /* Kid's Felt Coat: Navy */
+              { "kidsfeltcoatcharcoal", 4, 25 }, /* Kid's Felt Coat: Charcoal */
               { "darkrosekidssweater", 12, 0 }, /* Dark Rose Kid's Sweater */
               { "mossgreenkidssweater", 12, 0 }, /* Moss Green Kid's Sweater */
               { "springlugdellkidswearred", 8, 0 }, /* Spring Lugdell Kid's Wear: Red */
@@ -195,17 +195,17 @@ jobs:
               { "softkidsblackcat", 0, 0 }, /* Soft Kid's Black Cat */
               { "ihmjunioryukata", 2, 0 }, /* Ihm Junior Yukata */
               { "kidsteapartygarbgalphin", 15, 17 }, /* Kid's Tea Party Garb: Galphin */
-              { "kidsislandbreeze", 7, 0 }, /* Kid's Island Breeze */
-              { "kidsislandpastel", 7, 0 }, /* Kid's Island Pastel */
+              { "kidsislandbreeze", 3, 0 }, /* Kid's Island Breeze */
+              { "kidsislandpastel", 3, 0 }, /* Kid's Island Pastel */
               { "kidsislandcitrus", 3, 0 }, /* Kid's Island Citrus */
-              { "kidsislandberry", 5, 0 }, /* Kid's Island Berry */
-              { "kidsislandflower", 6, 0 }, /* Kid's Island Flower */
+              { "kidsislandberry", 3, 0 }, /* Kid's Island Berry */
+              { "kidsislandflower", 3, 0 }, /* Kid's Island Flower */
               { "autumnpioneerkidswearsi", 13, 0 }, /* Autumn Pioneer Kid's Wear: Si */
               { "autumnpioneerkidswearnv", 7, 0 }, /* Autumn Pioneer Kid's Wear: Nv */
               { "twilighteleganceforkids", 15, 16 }, /* Twilight Elegance for Kids */
               { "kidsfestiveboacoat", 12, 17 }, /* Kid's Festive Boa Coat */
-              { "kidsboacoat", 4, 17 }, /* Kid's Boa Coat */
-              { "kidsforestergarb", 15, 24 }, /* Kid's Forester Garb */
+              { "kidsboacoatbeige", 4, 17 }, /* Kid's Boa Coat: Beige */
+              { "kidsforestergarb", 15, 26 }, /* Kid's Forester Garb */
               { "huashankidsformalred", 0, 0 }, /* Huashan Kid's Formal: Red */
               { "huashankidsformalindigo", 15, 17 }, /* Huashan Kid's Formal: Indigo */
               { "springpioneerkidswearpk", 5, 0 }, /* Spring Pioneer Kid's Wear: Pk */
@@ -224,26 +224,28 @@ jobs:
               { "kidswamagewearsakura", 1, 16 }, /* Kid's Wa Mage Wear: Sakura */
               { "softkidswhiterabbit", 0, 0 }, /* Soft Kid's White Rabbit */
               { "softkidssilverrabbit", 0, 0 }, /* Soft Kid's Silver Rabbit */
-              { "flowerykidswearmint", 12, 26 }, /* Flowery Kid's Wear: Mint */
-              { "flowerykidswearsakura", 5, 26 }, /* Flowery Kid's Wear: Sakura */
+              { "flowerykidswearmint", 12, 0 }, /* Flowery Kid's Wear: Mint */
+              { "flowerykidswearsakura", 5, 0 }, /* Flowery Kid's Wear: Sakura */
               { "childrensformalwear", 15, 21 }, /* Children's Formal Wear */
               { "dhormechildsclothing", 15, 10 }, /* Dhorme Child's Clothing */
               { "galphinchildsclothing", 15, 17 }, /* Galphin Child's Clothing */
               { "farmchildsclothing", 15, 6 }, /* Farm Child's Clothing */
-              { "elegantchocolatedress", 15, 0 }, /* Elegant Chocolate Dress */
-              { "elegantkidschocolatedress", 15, 0 }, /* Elegant Kid's Chocolate Dress */
-              { "chocolategarb", 15, 0 }, /* Chocolate Garb */
-              { "childschocolategarb", 15, 0 }, /* Child's Chocolate Garb */
-              { "lugdellclothesblue", 15, 0 }, /* Lugdell Clothes: Blue */
-              { "springlugdellkidswearcy", 15, 0 }, /* Spring Lugdell Kid's Wear: Cy. */
-              { "waistcoatoutfitash", 15, 0 }, /* Waistcoat Outfit: Ash */
-              { "waistcoatoutfitgreen", 15, 0 }, /* Waistcoat Outfit: Green */
-              { "kidswaistcoatoutfitash", 15, 0 }, /* Kid's Waistcoat Outfit: Ash */
-              { "kidswaistcoatoutfitgreen", 15, 0 }, /* Kid's Waistcoat Outfit: Green */
-              { "citizensclothing", 15, 0 }, /* Citizen's Clothing */
-              { "kidscitizensapparel", 15, 0 }, /* Kid's Citizen's Apparel */
-              { "marriagegarments", 15, 0 }, /* Marriage Garments */
-              { "adultclothes", 15, 0 }, /* Adult Clothes */
+              { "elegantchocolatedress", 15, 31 }, /* Elegant Chocolate Dress */
+              { "elegantkidschocolatedress", 15, 31 }, /* Elegant Kid's Chocolate Dress */
+              { "chocolategarb", 15, 31 }, /* Chocolate Garb */
+              { "childschocolategarb", 15, 31 }, /* Child's Chocolate Garb */
+              { "lugdellclothesblue", 15, 31 }, /* Lugdell Clothes: Blue */
+              { "springlugdellkidswearcy", 15, 31 }, /* Spring Lugdell Kid's Wear: Cy. */
+              { "waistcoatoutfitash", 15, 31 }, /* Waistcoat Outfit: Ash */
+              { "waistcoatoutfitgreen", 15, 31 }, /* Waistcoat Outfit: Green */
+              { "kidswaistcoatoutfitash", 15, 31 }, /* Kid's Waistcoat Outfit: Ash */
+              { "kidswaistcoatoutfitgreen", 15, 31 }, /* Kid's Waistcoat Outfit: Green */
+              { "citizensclothing", 15, 31 }, /* Citizen's Clothing */
+              { "kidscitizensapparel", 15, 31 }, /* Kid's Citizen's Apparel */
+              { "marriagegarments", 15, 31 }, /* Marriage Garments */
+              { "adultclothes", 15, 31 }, /* Adult Clothes */
+              { "furbolerowine", 15, 31 }, /* Fur Bolero: Wine */
+              { "furboleroorange", 15, 31 }, /* Fur Bolero: Orange */
           };
           static constexpr int RULE_COUNT = sizeof(RULES) / sizeof(RULES[0]);
 
@@ -336,20 +338,6 @@ jobs:
               return Get<bool>(kid ? 0xaa55c0 : 0xaa55a0, o.item) && Fits(o.rule, season, district);
           }
 
-          /* ---- the game's own tailor shop stock, for outfits not on the list ---- */
-          static void* NewShop(u32 shopId, void* human) {
-              u8& ready = *reinterpret_cast<u8*>(Base() + 0x26b6e13);
-              if (!(ready & 1)) {
-                  u32 index = **reinterpret_cast<u32**>(Base() + 0x2669938);
-                  Game<void (*)(u32)>(0xc3e6ec)(index);
-                  ready = 1;
-              }
-              void* klass = **reinterpret_cast<void***>(Base() + 0x2644250);
-              void* shop = Game<void* (*)(void*)>(0xc7b5dc)(klass);
-              if (shop) Game<void (*)(void*, u32, void*, void*)>(0x75d838)(shop, shopId, human, nullptr);
-              return shop;
-          }
-
           struct Pool {
               u32 all[1024], seasonal[512];
               int na, ns;
@@ -361,32 +349,6 @@ jobs:
               }
           };
 
-          [[maybe_unused]] static void AddUnlisted(Pool& pool, void* human, bool kid, u32 wearing) {
-              void* player = Game<void* (*)(void*, void*)>(0x6d57b0)(nullptr, nullptr);
-              for (int pass = 0; pass < 4; pass++) {
-                  void* viewer = (pass < 2) ? player : human;
-                  if (!viewer) continue;
-                  void* shop = NewShop(7 + (pass & 1), viewer);
-                  if (!shop) continue;
-                  void* list = At<void*>(shop, 0x18);
-                  if (!list) continue;
-                  char* array = At<char*>(list, 0x10);
-                  int count = At<int>(list, 0x18);
-                  if (!array) continue;
-                  for (int i = 0; i < count; i++) {
-                      void* record = At<void*>(array, 0x20 + i * 8);
-                      if (!record) continue;
-                      void* item = Get<void*>(0xab0260, record);
-                      if (!item || !Get<bool>(0xaa540c, item)) continue;
-                      if (!Get<bool>(kid ? 0xaa55c0 : 0xaa55a0, item) || Get<bool>(0xaa56f0, item)) continue;
-                      if (FindRule(item)) continue; /* listed outfits follow the list */
-                      u32 id = Get<u32>(0xaa43e8, item);
-                      if (id != wearing && Game<bool (*)(void*, u32, void*)>(0x1eca8c)(human, id, nullptr)) pool.Add(id, false);
-                  }
-              }
-          }
-
-          /* ---- change one villager ---- */
           static bool s_busy = false;
 
           static void Shop(void* human, int season) {
@@ -403,7 +365,6 @@ jobs:
                   if (!Game<bool (*)(void*, u32, void*)>(0x1eca8c)(human, o.id, nullptr)) continue;
                   pool.Add(o.id, o.rule->seasons != 15);
               }
-              /* TEST: listed outfits only, so AddUnlisted is not called */
               if (!pool.na) return;
               u32 id = (pool.ns && Chance(PREFER_SEASONAL)) ? pool.seasonal[Roll(pool.ns)] : pool.all[Roll(pool.na)];
 
@@ -438,9 +399,7 @@ jobs:
               if (!Eligible(human) || Seen(Get<u32>(0x2b4844, human))) return;
               int season = Season();
               int state = State(human, season);
-              /* TEST: everyone eligible gets re-dressed when first seen */
-              (void)state;
-              Shop(human, season);
+              if (state == 2 || (state == 0 && Chance(IsKid(human) ? FIRST_CHILD : FIRST_ADULT))) Shop(human, season);
           }
 
           static void DailyPass() {
