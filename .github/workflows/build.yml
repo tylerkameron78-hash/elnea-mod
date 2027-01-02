@@ -424,30 +424,31 @@ jobs:
           /* ======== HAIR COLOURS ======== */
           static constexpr bool HAIR_ENABLED = true;   /* set to false to build the outfits only */
           static constexpr int FIRST_NEW_COLOR = 101;
+          static constexpr int NEW_COLOR_CHANCE = 10;    /* % of newly generated villagers born with one of these */
 
           /* Only ever add to the END: saves remember colours by number. The second value is the closest original colour, used for beards. */
-          struct HairColor { u32 rgb; int base; };
+          struct HairColor { u32 rgb; int base; const char* name; };
           static const HairColor HAIR[] = {
-              { 0xC8323E, 3 }, /* 101 Scarlet */
-              { 0xA92350, 3 }, /* 102 Cherry */
-              { 0xD66A91, 3 }, /* 103 Rose Pink */
-              { 0xE58DBB, 3 }, /* 104 Bubblegum */
-              { 0xC43D78, 3 }, /* 105 Hot Raspberry */
-              { 0xA84983, 3 }, /* 106 Dusty Magenta */
-              { 0xA58ACB, 7 }, /* 107 Lavender */
-              { 0x75439A, 7 }, /* 108 Amethyst Purple */
-              { 0x542D78, 7 }, /* 109 Deep Purple */
-              { 0x788BC5, 7 }, /* 110 Periwinkle */
-              { 0x477EAA, 7 }, /* 111 Denim */
-              { 0x385C9E, 7 }, /* 112 Royal Blue */
-              { 0x40AFA9, 7 }, /* 113 Turquoise */
-              { 0x287F7C, 7 }, /* 114 Teal */
-              { 0x287C59, 8 }, /* 115 Emerald */
-              { 0x83A875, 8 }, /* 116 Sage Green */
-              { 0xA5B94C, 8 }, /* 117 Yellow Green */
-              { 0xD9A638, 4 }, /* 118 Gold */
-              { 0xD97837, 6 }, /* 119 Tangerine */
-              { 0xB95735, 6 }, /* 120 Burnt Orange */
+              { 0xC8323E, 3, "Scarlet" }, /* 101 Scarlet */
+              { 0xA92350, 3, "Cherry" }, /* 102 Cherry */
+              { 0xD66A91, 3, "Rose Pink" }, /* 103 Rose Pink */
+              { 0xE58DBB, 3, "Bubblegum" }, /* 104 Bubblegum */
+              { 0xC43D78, 3, "Hot Raspberry" }, /* 105 Hot Raspberry */
+              { 0xA84983, 3, "Dusty Magenta" }, /* 106 Dusty Magenta */
+              { 0xA58ACB, 7, "Lavender" }, /* 107 Lavender */
+              { 0x75439A, 7, "Amethyst Purple" }, /* 108 Amethyst Purple */
+              { 0x542D78, 7, "Deep Purple" }, /* 109 Deep Purple */
+              { 0x788BC5, 7, "Periwinkle" }, /* 110 Periwinkle */
+              { 0x477EAA, 7, "Denim" }, /* 111 Denim */
+              { 0x385C9E, 7, "Royal Blue" }, /* 112 Royal Blue */
+              { 0x40AFA9, 7, "Turquoise" }, /* 113 Turquoise */
+              { 0x287F7C, 7, "Teal" }, /* 114 Teal */
+              { 0x287C59, 8, "Emerald" }, /* 115 Emerald */
+              { 0x83A875, 8, "Sage Green" }, /* 116 Sage Green */
+              { 0xA5B94C, 8, "Yellow Green" }, /* 117 Yellow Green */
+              { 0xD9A638, 4, "Gold" }, /* 118 Gold */
+              { 0xD97837, 6, "Tangerine" }, /* 119 Tangerine */
+              { 0xB95735, 6, "Burnt Orange" }, /* 120 Burnt Orange */
           };
           static constexpr int HAIR_COUNT = sizeof(HAIR) / sizeof(HAIR[0]);
           static bool IsNewColor(int n) { return n >= FIRST_NEW_COLOR && n < FIRST_NEW_COLOR + HAIR_COUNT; }
@@ -490,42 +491,157 @@ jobs:
                   else Orig(appearance, value, method);
               }
           };
+          static void* MakeString(const char* text) {
+              int len = 0;
+              while (text[len]) len++;
+              void* str = Game<void* (*)(void*, int, void*)>(0x8f19c8)(nullptr, len, nullptr);
+              if (str) for (int i = 0; i < len; i++) At<u16>(str, 0x14 + i * 2) = static_cast<u16>(text[i]);
+              return str;
+          }
+
           HOOK_DEFINE_TRAMPOLINE(HairTextHook) {
-              static void* Callback(void* unused, int color, const void* method) { return Orig(unused, BaseColor(color), method); }
+              static void* Callback(void* unused, int color, const void* method) {
+                  if (IsNewColor(color)) return MakeString(HAIR[color - FIRST_NEW_COLOR].name);
+                  return Orig(unused, color, method);
+              }
           };
+
           HOOK_DEFINE_TRAMPOLINE(BeardNameHook) {
               static void* Callback(void* unused, int type, int color, const void* method) { return Orig(unused, type, BaseColor(color), method); }
           };
 
-          /* TEST ONLY: Hermes becomes Rose Pink (103). If that was saved and loaded, next launch he becomes Teal (114). */
-          static bool s_hermesDone = false;
-          static void HairTest(void* human) {
-              if (!HAIR_ENABLED || s_hermesDone || !human) return;
-              void* data = Get<void*>(0x1c85a4, human);
-              if (!data) return;
-              char name[64];
-              Normalize(Get<void*>(0x1f16b8, data), name);
-              bool found = false;
-              for (const char* p = name; *p && !found; p++) {
-                  const char* a = p;
-                  const char* b = "hermes";
-                  while (*b && *a == *b) { a++; b++; }
-                  found = !*b;
+          /* ---- add the new colours to the Magical Makeup list ---- */
+          HOOK_DEFINE_TRAMPOLINE(ColorListHook) {
+              static bool Callback(void* list, void* panel, u32 nowColor, void* action, const void* method) {
+                  bool result = Orig(list, panel, static_cast<u32>(BaseColor(nowColor)), action, method);
+                  void* array = At<void*>(list, 0x10);
+                  int count = At<int>(list, 0x18);
+                  if (!array || count <= 0) return result;
+
+                  void* bigger = Game<void* (*)(void*, int)>(0xc7f484)(At<void*>(array, 0), count + HAIR_COUNT);
+                  if (!bigger) return result;
+                  for (int i = 0; i < count; i++) At<void*>(bigger, 0x20 + i * 8) = At<void*>(array, 0x20 + i * 8);
+
+                  int total = count;
+                  for (int n = 0; n < HAIR_COUNT; n++) {
+                      void* like = At<void*>(array, 0x20);  /* copy the entry of the closest original colour */
+                      for (int i = 0; i < count; i++) {
+                          void* entry = At<void*>(array, 0x20 + i * 8);
+                          if (entry && At<int>(entry, 0x10) == HAIR[n].base) like = entry;
+                      }
+                      if (!like) continue;
+                      void* entry = Game<void* (*)(void*)>(0xc7b5dc)(At<void*>(like, 0));
+                      if (!entry) continue;
+                      At<int>(entry, 0x10) = FIRST_NEW_COLOR + n;
+                      At<void*>(entry, 0x18) = At<void*>(like, 0x18);
+                      At<void*>(entry, 0x20) = MakeString(HAIR[n].name);
+                      At<void*>(bigger, 0x20 + total++ * 8) = entry;
+                  }
+                  At<void*>(list, 0x10) = bigger;
+                  At<int>(list, 0x18) = total;
+                  return result;
               }
-              if (!found) return;
-              void* profile = Game<void* (*)(void*, u32, void*)>(0x6dd254)(nullptr, Get<u32>(0x2b4844, data), nullptr);
-              if (!profile) return;
-              void* appearance = At<void*>(profile, 0x30);
-              if (!appearance) return;
-              s_hermesDone = true;
-              int natural = At<u8>(appearance, 0x10);
-              if (natural == 114) return;
-              At<u8>(appearance, 0x10) = At<u8>(appearance, 0x16) = (natural == 103) ? 114 : 103;
+          };
+
+          /* the game only knows which items the original colours need, so show it the closest one */
+          template<typename F> static void* AsOriginalColor(void* panel, F call) {
+              void* now = At<void*>(panel, 0xc0);
+              void* before = At<void*>(panel, 0xb8);
+              if (!now || !before || now == before) return call();
+              u8 a = At<u8>(now, 0x16), b = At<u8>(before, 0x16);
+              if (!IsNewColor(a) && !IsNewColor(b)) return call();
+              u8 shownA = static_cast<u8>(BaseColor(a)), shownB = static_cast<u8>(BaseColor(b));
+              if (a != b && shownA == shownB) shownB = (shownA == 1) ? 2 : 1;
+              At<u8>(now, 0x16) = shownA;
+              At<u8>(before, 0x16) = shownB;
+              void* result = call();
+              At<u8>(now, 0x16) = a;
+              At<u8>(before, 0x16) = b;
+              return result;
           }
+          HOOK_DEFINE_TRAMPOLINE(ColorItemHook) {
+              static void* Callback(void* panel, bool force, const void* method) {
+                  return AsOriginalColor(panel, [&] { return Orig(panel, force, method); });
+              }
+          };
+          HOOK_DEFINE_TRAMPOLINE(MissingItemHook) {
+              static void* Callback(void* panel, const void* method) {
+                  return AsOriginalColor(panel, [&] { return Orig(panel, method); });
+              }
+          };
+
+          /* ---- a colour picked on the makeup screen becomes the natural (inherited) colour ---- */
+          static u8* SavedHair(void* humanData) {
+              if (!humanData) return nullptr;
+              void* profile = Game<void* (*)(void*, u32, void*)>(0x6dd254)(nullptr, Get<u32>(0x2b4844, humanData), nullptr);
+              if (!profile) return nullptr;
+              return static_cast<u8*>(At<void*>(profile, 0x30));
+          }
+          template<typename F> static void MakeGenetic(void* confirm, F apply) {
+              u8* appearance = SavedHair(At<void*>(confirm, 0x40));
+              u8 before = appearance ? appearance[0x16] : 0;
+              apply();
+              if (appearance && appearance[0x16] != before) appearance[0x10] = appearance[0x16];
+          }
+          HOOK_DEFINE_TRAMPOLINE(MakeupColorHook) {
+              static void Callback(void* confirm, const void* method) {
+                  MakeGenetic(confirm, [&] { Orig(confirm, method); });
+              }
+          };
+          HOOK_DEFINE_TRAMPOLINE(MakeupFaceHook) {
+              static void Callback(void* confirm, const void* method) {
+                  MakeGenetic(confirm, [&] { Orig(confirm, method); });
+              }
+          };
+
+          /* ---- babies: mother's or father's natural colour, 50/50 ---- */
+          HOOK_DEFINE_TRAMPOLINE(BabyHook) {
+              static void Callback(void* appearance, void* mama, void* papa, const void* method) {
+                  Orig(appearance, mama, papa, method);
+                  if (!mama || !papa) return;
+                  int m = Get<int>(0x1ea2e8, mama), p = Get<int>(0x1ea2e8, papa);
+                  if (m <= 8 && p <= 8) return;               /* the game handles its own colours */
+                  u8 picked = static_cast<u8>(Chance(50) ? m : p);
+                  At<u8>(appearance, 0x10) = picked;
+                  At<u8>(appearance, 0x16) = picked;
+              }
+          };
+
+          /* ---- newly generated villagers ---- */
+          HOOK_DEFINE_TRAMPOLINE(RandomLookHook) {
+              static void* Callback(void* unused, const void* method) {
+                  void* appearance = Orig(unused, method);
+                  if (appearance && Chance(NEW_COLOR_CHANCE)) {
+                      u8 picked = static_cast<u8>(FIRST_NEW_COLOR + Roll(HAIR_COUNT));
+                      At<u8>(appearance, 0x10) = picked;
+                      At<u8>(appearance, 0x16) = picked;
+                  }
+                  return appearance;
+              }
+          };
+
+          /* ---- character creation arrows: 1..8, then the new colours, then around again ---- */
+          static void StepCreationColor(void* panel, int step) {
+              void* appearance = At<void*>(panel, 0x168);
+              if (!appearance) return;
+              int now = At<u8>(appearance, 0x10);
+              int index = IsNewColor(now) ? 8 + now - FIRST_NEW_COLOR : now - 1;
+              int total = 8 + HAIR_COUNT;
+              index = (index + step + total) % total;
+              u8 next = static_cast<u8>(index < 8 ? index + 1 : FIRST_NEW_COLOR + index - 8);
+              At<u8>(appearance, 0x10) = next;
+              At<u8>(appearance, 0x16) = next;
+              Game<void (*)(void*, void*)>(0x3969bc)(panel, nullptr);                    /* redraw */
+          }
+          HOOK_DEFINE_TRAMPOLINE(ArrowUpHook) {
+              static void Callback(void* panel, const void* method) { StepCreationColor(panel, 1); }
+          };
+          HOOK_DEFINE_TRAMPOLINE(ArrowDownHook) {
+              static void Callback(void* panel, const void* method) { StepCreationColor(panel, -1); }
+          };
 
           HOOK_DEFINE_TRAMPOLINE(CreateModelHook) {
               static void Callback(void* self, const void* method) {
-                  HairTest(self);
                   if (!s_busy) {
                       s_busy = true;
                       FirstLook(Get<void*>(0x1c85a4, self));
@@ -567,6 +683,15 @@ jobs:
                   NaturalHook::InstallAtOffset(0x2ddeac);
                   HairTextHook::InstallAtOffset(0x2dec2c);
                   BeardNameHook::InstallAtOffset(0x2df490);
+                  ColorListHook::InstallAtOffset(0x9725fc);
+                  ColorItemHook::InstallAtOffset(0x1bba14);
+                  MissingItemHook::InstallAtOffset(0x1bbaa4);
+                  MakeupColorHook::InstallAtOffset(0x1b6d0c);
+                  MakeupFaceHook::InstallAtOffset(0x1b6abc);
+                  BabyHook::InstallAtOffset(0x2ddb74);
+                  RandomLookHook::InstallAtOffset(0x2df848);
+                  ArrowUpHook::InstallAtOffset(0x397360);
+                  ArrowDownHook::InstallAtOffset(0x3972dc);
               }
               CreateModelHook::InstallAtOffset(0x1c9254);
               DailyHook::InstallAtOffset(0x6d01b0);
