@@ -421,8 +421,55 @@ jobs:
               }
           }
 
+          /* ---- TEST: draw Hermes with rose pink hair (#E88AA8), nothing is saved ---- */
+          static void* s_hermes = nullptr;
+          static bool s_pinkNow = false;
+          static float* s_patched = nullptr;   /* the game's colour entry we borrowed */
+          static float s_original[8];
+
+          static void RememberHermes(void* human) {
+              if (!human) return;
+              void* data = Get<void*>(0x1c85a4, human);
+              if (!data) return;
+              char name[64];
+              Normalize(Get<void*>(0x1f16b8, data), name);
+              for (const char* p = name; *p; p++) {
+                  const char* a = p;
+                  const char* b = "hermes";
+                  while (*b && *a == *b) { a++; b++; }
+                  if (!*b) { s_hermes = human; return; }
+              }
+          }
+
+          HOOK_DEFINE_TRAMPOLINE(HairDataHook) {
+              static void* Callback(void* unused, int color, const void* method) {
+                  void* data = Orig(unused, color, method);
+                  if (s_pinkNow && data && !s_patched) {
+                      s_patched = &At<float>(data, 0x14);   /* hair colour, then shadow colour */
+                      for (int i = 0; i < 8; i++) s_original[i] = s_patched[i];
+                      const float pink[8] = { 0.910f, 0.541f, 0.659f, 1.0f,  0.655f, 0.330f, 0.475f, 1.0f };
+                      for (int i = 0; i < 8; i++) s_patched[i] = pink[i];
+                  }
+                  return data;
+              }
+          };
+
+          HOOK_DEFINE_TRAMPOLINE(HairColorHook) {
+              static bool Callback(void* model, int color, const void* method) {
+                  s_pinkNow = s_hermes && Get<void*>(0x1c9054, s_hermes) == model;
+                  bool result = Orig(model, color, method);
+                  s_pinkNow = false;
+                  if (s_patched) {                          /* give the colour back */
+                      for (int i = 0; i < 8; i++) s_patched[i] = s_original[i];
+                      s_patched = nullptr;
+                  }
+                  return result;
+              }
+          };
+
           HOOK_DEFINE_TRAMPOLINE(CreateModelHook) {
               static void Callback(void* self, const void* method) {
+                  RememberHermes(self);
                   if (!s_busy) {
                       s_busy = true;
                       FirstLook(Get<void*>(0x1c85a4, self));
@@ -458,6 +505,8 @@ jobs:
 
           extern "C" void exl_main(void* x0, void* x1) {
               exl::hook::Initialize();
+              HairDataHook::InstallAtOffset(0x2df1a4);
+              HairColorHook::InstallAtOffset(0x596b58);
               CreateModelHook::InstallAtOffset(0x1c9254);
               DailyHook::InstallAtOffset(0x6d01b0);
               MarketHook::InstallAtOffset(0x1d0180);
