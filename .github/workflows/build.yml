@@ -721,8 +721,48 @@ jobs:
               static void Callback(void* panel, const void* method) { StepCreationColor(panel, -1); }
           };
 
+          /* ---- cheaper shop prices for hair and face items ---- */
+          static bool Contains(const char* text, const char* word) {
+              for (; *text; text++) {
+                  int i = 0;
+                  while (word[i] && text[i] == word[i]) i++;
+                  if (!word[i]) return true;
+              }
+              return false;
+          }
+
+          static void LowerPrices() {
+              static bool done = false;
+              if (done) return;
+              for (int shop = 0; shop < 256; shop++) {
+                  void* list = Game<void* (*)(void*, u32, void*)>(0xa366e4)(nullptr, shop, nullptr);
+                  if (!list) continue;
+                  void* array = At<void*>(list, 0x10);
+                  int count = At<int>(list, 0x18);
+                  for (int i = 0; array && i < count; i++) {
+                      void* record = At<void*>(array, 0x20 + i * 8);
+                      if (!record || !Get<bool>(0xaafdf0, record)) continue;   /* items only */
+                      void* item = Get<void*>(0xab0260, record);
+                      if (!item) continue;
+                      char name[64];
+                      Normalize(Get<void*>(0xaa48cc, item), name);             /* lower case, no spaces */
+                      int length = 0;
+                      while (name[length]) length++;
+
+                      int price = 0;
+                      if (length >= 3 && name[length - 3] == 'd' && name[length - 2] == 'y' && name[length - 1] == 'e') price = 10;
+                      else if (Contains(name, "magicalmakeup") || Contains(name, "barberkit") ||
+                               (Contains(name, "hair") && Contains(name, "catalog"))) price = 100;
+
+                      if (price && At<int>(record, 0x3c) > price) At<int>(record, 0x3c) = price;
+                      done = true;
+                  }
+              }
+          }
+
           HOOK_DEFINE_TRAMPOLINE(CreateModelHook) {
               static void Callback(void* self, const void* method) {
+                  LowerPrices();
                   if (!s_busy) {
                       s_busy = true;
                       FirstLook(Get<void*>(0x1c85a4, self));
