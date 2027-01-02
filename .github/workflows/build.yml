@@ -14,6 +14,9 @@ jobs:
         run: |
           cd exlaunch
           sed -i 's/^PROGRAM_ID := .*/PROGRAM_ID := 01008E9007064000/' config.mk
+          # room for more hooks: the default only fits about 20
+          sed -i 's/JitSize *= *0x1000;/JitSize = 0x4000;/' source/program/setting.hpp
+          grep -q 'JitSize = 0x4000;' source/program/setting.hpp
           cat > source/program/main.cpp <<'CPP'
           #include "lib.hpp"
 
@@ -656,7 +659,6 @@ jobs:
           };
 
           /* ---- natural colours for villagers the game makes ---- */
-          static bool s_freshWorld = false;   /* a brand new kingdom is being loaded */
           static int s_keepLooks = 0;         /* player or password character: leave their colour alone */
 
           static void RollNatural(u8* appearance) {
@@ -668,49 +670,6 @@ jobs:
               appearance[0x10] = appearance[0x16] = static_cast<u8>(color);
           }
 
-          static void InheritFromParents(void* human) {
-              void* profile = Get<void*>(0x1bcfe4, human);
-              if (!profile) return;
-              void* mother = Get<void*>(0x45dae8, profile);
-              void* father = Get<void*>(0x45dc50, profile);
-              if (!mother || !father) return;
-              void* parent = Chance(50) ? mother : father;
-              u8* from = static_cast<u8*>(At<void*>(parent, 0x30));
-              u8* to = SavedHair(human);
-              if (from && to) to[0x10] = to[0x16] = from[0x10];
-          }
-
-          static void ColorNewKingdom() {
-              void* list = Game<void* (*)(void*, void*)>(0x6e4d50)(nullptr, nullptr);
-              if (!list) return;
-              void* array = At<void*>(list, 0x10);
-              int count = At<int>(list, 0x18);
-              if (!array) return;
-              for (int pass = 0; pass < 2; pass++) {   /* everyone first, then children copy a parent */
-                  for (int i = 0; i < count; i++) {
-                      void* human = At<void*>(array, 0x20 + i * 8);
-                      if (!human || Get<bool>(0x2b04ac, human)) continue;
-                      if (pass == 0) RollNatural(SavedHair(human));
-                      else if (Get<bool>(0x1bb778, human) || Get<bool>(0x1bb63c, human)) InheritFromParents(human);
-                  }
-              }
-          }
-
-          HOOK_DEFINE_TRAMPOLINE(FreshWorldHook) {
-              static void* Callback(void* unused, const void* method) {
-                  s_freshWorld = true;
-                  return Orig(unused, method);
-              }
-          };
-          HOOK_DEFINE_TRAMPOLINE(BeginNewGameHook) {
-              static void Callback(void* panel, const void* method) {
-                  if (s_freshWorld) {
-                      s_freshWorld = false;
-                      ColorNewKingdom();
-                  }
-                  Orig(panel, method);
-              }
-          };
           HOOK_DEFINE_TRAMPOLINE(TravelerHook) {
               static void* Callback(void* company, u64 sex, const void* method) {
                   void* human = Orig(company, sex, method);
@@ -807,8 +766,6 @@ jobs:
                   BeardNameHook::InstallAtOffset(0x2df490);
                   ColorListHook::InstallAtOffset(0x9725fc);
                   ListSetupHook::InstallAtOffset(0xb6913c);
-                  FreshWorldHook::InstallAtOffset(0x73ef0c);
-                  BeginNewGameHook::InstallAtOffset(0x398c14);
                   TravelerHook::InstallAtOffset(0x6ab230);
                   NewAdultHook::InstallAtOffset(0x6e66a4);
                   MakePlayerHook::InstallAtOffset(0x6ab6c8);
