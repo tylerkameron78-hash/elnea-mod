@@ -438,24 +438,92 @@ jobs:
               { 0xE58DBB, 3, "Bubblegum" }, /* 104 Bubblegum */
               { 0xC43D78, 3, "Hot Raspberry" }, /* 105 Hot Raspberry */
               { 0xA84983, 3, "Dusty Magenta" }, /* 106 Dusty Magenta */
-              { 0xA58ACB, 7, "Lavender" }, /* 107 Lavender */
+              { 0xA58ACB, 7, "Lilac" }, /* 107 Lilac */
               { 0x75439A, 7, "Amethyst Purple" }, /* 108 Amethyst Purple */
               { 0x542D78, 7, "Deep Purple" }, /* 109 Deep Purple */
               { 0x788BC5, 7, "Periwinkle" }, /* 110 Periwinkle */
               { 0x477EAA, 7, "Denim" }, /* 111 Denim */
               { 0x385C9E, 7, "Royal Blue" }, /* 112 Royal Blue */
-              { 0x40AFA9, 7, "Turquoise" }, /* 113 Turquoise */
+              { 0x40AFA9, 7, "Mint" }, /* 113 Mint */
               { 0x287F7C, 7, "Teal" }, /* 114 Teal */
               { 0x287C59, 8, "Emerald" }, /* 115 Emerald */
               { 0x83A875, 8, "Sage Green" }, /* 116 Sage Green */
               { 0xA5B94C, 8, "Yellow Green" }, /* 117 Yellow Green */
-              { 0xD9A638, 4, "Gold" }, /* 118 Gold */
+              { 0xD9A638, 4, "Brass" }, /* 118 Brass */
               { 0xD97837, 6, "Tangerine" }, /* 119 Tangerine */
               { 0xB95735, 6, "Burnt Orange" }, /* 120 Burnt Orange */
           };
           static constexpr int HAIR_COUNT = sizeof(HAIR) / sizeof(HAIR[0]);
           static bool IsNewColor(int n) { return n >= FIRST_NEW_COLOR && n < FIRST_NEW_COLOR + HAIR_COUNT; }
           static int BaseColor(int n) { return IsNewColor(n) ? HAIR[n - FIRST_NEW_COLOR].base : n; }
+
+          /* game dyes that also count as natural colours. The game gives each one its number, looked up at run time. */
+          struct Dye { const char* key; const char* name; };
+          static const Dye DYES[] = {
+              { "flanolive", "Flan Olive" }, { "whitesand", "White Sand" }, { "royalgreen", "Royal Green" },
+              { "cream", "Cream" }, { "nightsky", "Night Sky" }, { "malleeyellow", "Mallee Yellow" },
+              { "chestnut", "Chestnut" }, { "sandyblond", "Sandy Blond" }, { "dkbrown", "Dk. Brown" },
+              { "ltbrown", "Lt. Brown" }, { "cherryblossom", "Cherry Blossom" }, { "rahmilayellow", "Rahmila Yellow" },
+              { "inberblue", "Inber Blue" }, { "ignisred", "Ignis Red" }, { "bluesilver", "Blue Silver" },
+              { "turquoise", "Turquoise" }, { "inferno", "Inferno" }, { "lavender", "Lavender" },
+              { "chocolate", "Chocolate" },
+          };
+          static constexpr int DYE_COUNT = sizeof(DYES) / sizeof(DYES[0]);
+          static const char* const REMOVED[] = { "pink", "violet", "abyssalgreen", "darkrose" };
+
+          static int s_dyeId[DYE_COUNT];      /* 0 = not found */
+          static void* s_infernoDye = nullptr;
+
+          /* item name in lower case without spaces or the word "dye" */
+          static void DyeKey(void* item, char (&key)[64]) {
+              Normalize(Get<void*>(0xaa48cc, item), key);
+              int n = 0;
+              while (key[n]) n++;
+              if (n > 3 && key[n - 3] == 'd' && key[n - 2] == 'y' && key[n - 1] == 'e') key[n - 3] = 0;
+          }
+
+          static void LoadDyes() {
+              static bool done = false;
+              if (done) return;
+              void* list = Game<void* (*)(void*)>(0xa35f44)(nullptr);
+              if (!list) return;
+              void* array = At<void*>(list, 0x10);
+              int count = At<int>(list, 0x18);
+              for (int i = 0; array && i < count; i++) {
+                  void* item = At<void*>(array, 0x20 + i * 8);
+                  if (!item || Get<int>(0xa8e788, item) != 7) continue;     /* dyes only */
+                  char key[64];
+                  DyeKey(item, key);
+                  int color = static_cast<int>(Game<float (*)(void*, void*)>(0xa8e7d0)(item, nullptr));
+                  if (color <= 0) continue;
+                  if (Same(key, "inferno")) s_infernoDye = item;
+                  for (int d = 0; d < DYE_COUNT; d++)
+                      if (Same(key, DYES[d].key)) s_dyeId[d] = color;
+                  done = true;
+              }
+          }
+
+          static int DyeIndex(int color) {
+              LoadDyes();
+              for (int d = 0; d < DYE_COUNT; d++)
+                  if (color && s_dyeId[d] == color) return d;
+              return -1;
+          }
+
+          /* every extra natural colour: the new ones first, then the converted dyes */
+          static int ExtraColors(int (&out)[64]) {
+              LoadDyes();
+              int n = 0;
+              for (int i = 0; i < HAIR_COUNT; i++) out[n++] = FIRST_NEW_COLOR + i;
+              for (int d = 0; d < DYE_COUNT; d++)
+                  if (s_dyeId[d]) out[n++] = s_dyeId[d];
+              return n;
+          }
+          static int PickExtra() {
+              int colors[64];
+              int n = ExtraColors(colors);
+              return colors[Roll(n)];
+          }
 
           static void SetRgb(float* out, u32 rgb, float r, float g, float b) {
               out[0] = ((rgb >> 16) & 255) / 255.0f * r;
@@ -490,7 +558,7 @@ jobs:
           };
           HOOK_DEFINE_TRAMPOLINE(NaturalHook) {
               static void Callback(void* appearance, int value, const void* method) {
-                  if (IsNewColor(value)) At<u8>(appearance, 0x10) = At<u8>(appearance, 0x16) = static_cast<u8>(value);
+                  if (IsNewColor(value) || DyeIndex(value) >= 0) At<u8>(appearance, 0x10) = At<u8>(appearance, 0x16) = static_cast<u8>(value);
                   else Orig(appearance, value, method);
               }
           };
@@ -505,6 +573,8 @@ jobs:
           HOOK_DEFINE_TRAMPOLINE(HairTextHook) {
               static void* Callback(void* unused, int color, const void* method) {
                   if (IsNewColor(color)) return MakeString(HAIR[color - FIRST_NEW_COLOR].name);
+                  int dye = DyeIndex(color);
+                  if (dye >= 0) return MakeString(DYES[dye].name);
                   return Orig(unused, color, method);
               }
           };
@@ -529,6 +599,7 @@ jobs:
               void* array = At<void*>(list, 0x10);
               int count = At<int>(list, 0x18);
               if (!array || count <= 0) return;
+              LoadDyes();
 
               void* like = nullptr;
               for (int i = 0; i < count && !like; i++) {
@@ -536,7 +607,7 @@ jobs:
                   if (entry && At<void*>(entry, 0x18)) like = entry;
               }
               if (!like) return;
-              void* item = At<void*>(like, 0x18);
+              void* item = s_infernoDye ? s_infernoDye : At<void*>(like, 0x18);   /* every colour costs Inferno Dye */
 
               void* bigger = Game<void* (*)(void*, int)>(0xc7f484)(At<void*>(array, 0), count + 8 + HAIR_COUNT);
               if (!bigger) return;
@@ -555,7 +626,21 @@ jobs:
               }
               for (int n = 0; n < HAIR_COUNT; n++)                 /* the new ones */
                   add(NewColorEntry(like, FIRST_NEW_COLOR + n, item, MakeString(HAIR[n].name)));
-              for (int i = 0; i < count; i++) add(At<void*>(array, 0x20 + i * 8));   /* the dyes */
+
+              for (int i = 0; i < count; i++) {                    /* the game's own entries */
+                  void* entry = At<void*>(array, 0x20 + i * 8);
+                  if (!entry) continue;
+                  void* own = At<void*>(entry, 0x18);
+                  if (own) {
+                      char key[64];
+                      DyeKey(own, key);
+                      bool removed = false;
+                      for (const char* word : REMOVED) removed = removed || Same(key, word);
+                      if (removed) continue;
+                      At<void*>(entry, 0x18) = item;
+                  }
+                  add(entry);
+              }
 
               At<void*>(list, 0x10) = bigger;
               At<int>(list, 0x18) = total;
@@ -650,7 +735,7 @@ jobs:
               static void* Callback(void* unused, const void* method) {
                   void* appearance = Orig(unused, method);
                   if (appearance && Chance(NEW_COLOR_CHANCE)) {
-                      u8 picked = static_cast<u8>(FIRST_NEW_COLOR + Roll(HAIR_COUNT));
+                      u8 picked = static_cast<u8>(PickExtra());
                       At<u8>(appearance, 0x10) = picked;
                       At<u8>(appearance, 0x16) = picked;
                   }
@@ -664,7 +749,7 @@ jobs:
           static void RollNatural(u8* appearance) {
               if (!appearance) return;
               int color;
-              if (Chance(NEW_COLOR_CHANCE)) color = FIRST_NEW_COLOR + Roll(HAIR_COUNT);
+              if (Chance(NEW_COLOR_CHANCE)) color = PickExtra();
               else if (IsNewColor(appearance[0x10])) color = 1 + Roll(8);
               else return;
               appearance[0x10] = appearance[0x16] = static_cast<u8>(color);
@@ -706,10 +791,14 @@ jobs:
               void* appearance = At<void*>(panel, 0x168);
               if (!appearance) return;
               int now = At<u8>(appearance, 0x10);
-              int index = IsNewColor(now) ? 8 + now - FIRST_NEW_COLOR : now - 1;
-              int total = 8 + HAIR_COUNT;
+              int extra[64];
+              int extras = ExtraColors(extra);
+              int index = now - 1;
+              for (int i = 0; i < extras; i++)
+                  if (extra[i] == now) index = 8 + i;
+              int total = 8 + extras;
               index = (index + step + total) % total;
-              u8 next = static_cast<u8>(index < 8 ? index + 1 : FIRST_NEW_COLOR + index - 8);
+              u8 next = static_cast<u8>(index < 8 ? index + 1 : extra[index - 8]);
               At<u8>(appearance, 0x10) = next;
               At<u8>(appearance, 0x16) = next;
               Game<void (*)(void*, void*)>(0x3969bc)(panel, nullptr);                    /* redraw */
@@ -751,7 +840,7 @@ jobs:
 
                       int price = 0;
                       if (length >= 3 && name[length - 3] == 'd' && name[length - 2] == 'y' && name[length - 1] == 'e') price = 10;
-                      else if (Contains(name, "magicalmakeup") || Contains(name, "barberkit") ||
+                      else if (Contains(name, "magicalmakeup") || Contains(name, "barberskit") ||
                                (Contains(name, "hair") && Contains(name, "catalog"))) price = 100;
 
                       if (price && At<int>(record, 0x3c) > price) At<int>(record, 0x3c) = price;
